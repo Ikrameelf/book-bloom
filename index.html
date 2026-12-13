@@ -288,7 +288,7 @@ function loadGalleryCover(input){const file=input.files&&input.files[0];if(!file
 function saveBook(){
  let title=document.getElementById('f-title').value.trim();if(!title){toast('Le titre est nécessaire 🌷');return}
  let coverValue=document.getElementById('f-cover').value.trim();
- if(coverValue){try{const u=new URL(coverValue);if(!['http:','https:'].includes(u.protocol)){toast('La couverture doit être une adresse web commençant par https://');return}}catch(e){if(!coverValue.startsWith('data:image/')){toast('Adresse de couverture invalide. Vérifie le lien puis réessaie.');return}}}
+ if(coverValue&&!coverValue.startsWith('data:image/')){try{const u=new URL(coverValue);if(!['http:','https:'].includes(u.protocol)){toast('La couverture doit être une adresse web commençant par https://');return}}catch(e){toast('Adresse de couverture invalide. Vérifie le lien puis réessaie.');return}}
  let b=selected||{id:crypto.randomUUID(),added:new Date().toISOString()};
  ['title','author','genre','saga','volume','pages','status','progress','rating','isbn','tags','notes','quote'].forEach(k=>b[k]=document.getElementById('f-'+k).value);
  b.cover=coverValue;b.startDate=document.getElementById('f-start').value;b.endDate=document.getElementById('f-end').value;
