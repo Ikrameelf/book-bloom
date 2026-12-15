@@ -678,7 +678,7 @@ body.reader-open{overflow:hidden}
   .reader-turn-sheet{display:none}
   .reader-topbar,.reader-track div,.reader-toast{transition:none}
 }
-.reader-ambience-choice{display:flex;align-items:center;gap:10px;width:100%;padding:12px;margin:7px 0;border:1px solid var(--r-line);border-radius:12px;background:var(--r-bg);color:var(--r-ink);text-align:left;font-size:12px}.reader-ambience-choice.active{border-color:var(--r-accent);background:var(--r-soft)}.reader-ambience-choice span:first-child{font-size:21px;width:28px;text-align:center}.reader-ambience-volume{display:block;margin:18px 0 6px;font-size:11px;color:var(--r-muted)}.reader-ambience-volume input{width:100%;accent-color:var(--r-accent)}.reader-ambience-hint{font-size:10px;line-height:1.5;color:var(--r-muted);margin-top:12px}</style></head>
+</style></head>
 <body>
 <div class="shell">
 <aside><div class="brand">Book <span>Bloom</span> ✿</div><div class="tagline">MON PETIT JARDIN LITTÉRAIRE</div>
@@ -705,7 +705,6 @@ body.reader-open{overflow:hidden}
 <button class="reader-iconbtn" id="readerBookmarkBtn" onclick="toggleReaderBookmark()" aria-label="Ajouter ou retirer un signet" title="Signet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.8L6 21Z"/></svg></button>
 <button class="reader-iconbtn aa" onclick="toggleReaderSettings()" aria-label="Réglages d'affichage" title="Affichage (Aa)">Aa</button>
 <button class="reader-iconbtn" onclick="readerShowNotebook()" aria-label="Carnet de lecture" title="Carnet de lecture"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H20v17H6.5A1.5 1.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7M9 15h5"/></svg></button>
-<button class="reader-iconbtn" id="readerAmbienceBtn" onclick="readerShowAmbience()" aria-label="Ambiance sonore" title="Ambiance sonore">♫</button>
 <button class="reader-iconbtn" onclick="readerShowMemory()" aria-label="Mémoire de lecture" title="Mémoire de lecture"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 5.5v12M8 7h8M8 11h7M8 15h4"/><path d="m16 16 1.5 1.5L21 14"/></svg></button>
 <button class="reader-iconbtn" onclick="readerShowToc()" aria-label="Sommaire" title="Sommaire"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h13"/></svg></button>
 </div>
@@ -1480,16 +1479,29 @@ function readerMemorySaveSummary(){
   st.memorySummary=area.value.trim();st.memorySummaryPage=page;st.memorySummaryUpdatedAt=new Date().toISOString();
   scheduleReaderSave();readerToast('Rappel d’intrigue enregistré jusqu’à la page '+page+'.');readerShowMemory();
 }
+async function readerMemoryReadPhoto(file){
+  if(!file||!readerCurrent)return null;
+  if(!file.type.startsWith('image/')){readerToast('Choisis un fichier image.');return null}
+  if(file.size>8*1024*1024){readerToast('Image trop volumineuse (8 Mo maximum).');return null}
+  try{
+    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+    const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=data});
+    const scale=Math.min(1,480/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',.76);
+  }catch(e){console.warn('Photo du personnage',e);readerToast('Impossible de lire cette image.');return null}
+}
 function readerMemoryAddCharacter(){
   if(!readerCurrent)return;
   const name=document.getElementById('readerMemoryName')?.value.trim()||'';
   const role=document.getElementById('readerMemoryRole')?.value.trim()||'';
   const relation=document.getElementById('readerMemoryRelation')?.value.trim()||'';
+  const photo=document.getElementById('readerMemoryPhoto')?.dataset.compressedPhoto||'';
   if(!name){readerToast('Ajoute au moins le nom du personnage.');return}
   const page=readerMemoryCurrentPage();if(!page){readerToast('Attends que la page actuelle soit déterminée avant d’ajouter un personnage.');return}
   const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
   st.memoryCharacters=Array.isArray(st.memoryCharacters)?st.memoryCharacters:[];
-  st.memoryCharacters.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),name,role,relation,page,createdAt:new Date().toISOString()});
+  st.memoryCharacters.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),name,role,relation,page,photo,createdAt:new Date().toISOString()});
   scheduleReaderSave();readerToast(name+' ajouté à ta mémoire.');readerShowMemory();
 }
 function readerMemoryDeleteCharacter(id){
@@ -1497,54 +1509,6 @@ function readerMemoryDeleteCharacter(id){
   const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
   st.memoryCharacters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).filter(item=>String(item.id)!==String(id));
   scheduleReaderSave();readerShowMemory();
-}
-let readerAmbienceContext=null,readerAmbienceSource=null,readerAmbienceFilter=null,readerAmbienceGain=null,readerAmbienceLfo=null,readerAmbienceLfoGain=null,readerAmbienceMode='',readerAmbienceVolume=.16,readerAmbienceSpeechCheck=null;
-function readerStopAmbience(){
-  if(readerAmbienceSpeechCheck){clearInterval(readerAmbienceSpeechCheck);readerAmbienceSpeechCheck=null}
-  try{readerAmbienceSource?.stop()}catch(e){}
-  try{readerAmbienceLfo?.stop()}catch(e){}
-  try{readerAmbienceGain?.gain.setTargetAtTime(0,readerAmbienceContext.currentTime,.12)}catch(e){}
-  readerAmbienceSource=null;readerAmbienceLfo=null;readerAmbienceLfoGain=null;readerAmbienceFilter=null;readerAmbienceGain=null;readerAmbienceMode='';
-  const btn=document.getElementById('readerAmbienceBtn');if(btn)btn.classList.remove('active');
-}
-function readerSetAmbienceVolume(value){
-  readerAmbienceVolume=Math.max(0,Math.min(1,Number(value)||0));
-  if(readerAmbienceGain&&readerAmbienceContext)readerAmbienceGain.gain.setTargetAtTime(readerAmbienceVolume*.12,readerAmbienceContext.currentTime,.08);
-  const label=document.getElementById('readerAmbienceVolumeValue');if(label)label.textContent=Math.round(readerAmbienceVolume*100)+' %';
-}
-async function readerPlayAmbience(mode){
-  const profiles={rain:{emoji:'🌧️',name:'Pluie',frequency:850,q:.7,rate:.08,depth:.018},fire:{emoji:'🔥',name:'Cheminée',frequency:420,q:.9,rate:4.2,depth:.035},cafe:{emoji:'☕',name:'Café',frequency:260,q:.55,rate:.18,depth:.012},forest:{emoji:'🌲',name:'Forêt',frequency:1250,q:.45,rate:.12,depth:.02}};
-  const profile=profiles[mode];if(!profile)return;
-  if(readerAmbienceMode===mode){readerStopAmbience();readerShowAmbience();return}
-  readerStopAmbience();
-  try{
-    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error('Audio non pris en charge');
-    if(!readerAmbienceContext)readerAmbienceContext=new Ctx();
-    await readerAmbienceContext.resume();
-    const ctx=readerAmbienceContext,buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);
-    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
-    const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
-    const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=profile.frequency;filter.Q.value=profile.q;
-    const gain=ctx.createGain();gain.gain.value=0;
-    source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
-    const lfo=ctx.createOscillator(),lfoGain=ctx.createGain();lfo.frequency.value=profile.rate;lfoGain.gain.value=profile.depth; lfo.connect(lfoGain);lfoGain.connect(gain.gain);
-    source.start();lfo.start();gain.gain.setTargetAtTime(readerAmbienceVolume*.12,ctx.currentTime,.35);
-    readerAmbienceSource=source;readerAmbienceFilter=filter;readerAmbienceGain=gain;readerAmbienceLfo=lfo;readerAmbienceLfoGain=lfoGain;readerAmbienceMode=mode;
-    const btn=document.getElementById('readerAmbienceBtn');if(btn)btn.classList.add('active');
-    readerAmbienceSpeechCheck=setInterval(()=>{if(window.speechSynthesis?.speaking){readerStopAmbience();readerToast('Ambiance coupée pendant la synthèse vocale.')}} ,700);
-    readerShowAmbience();
-  }catch(e){console.warn('Ambiance sonore',e);readerToast('Audio indisponible sur cet appareil.')}
-}
-function readerShowAmbience(){
-  const panel=readerExtraStart('Ambiance sonore');if(!panel)return;
-  const intro=document.createElement('p');intro.className='reader-memory-intro';intro.textContent='Choisis un fond sonore discret. Les sons sont générés directement sur ton appareil : aucun téléchargement ni abonnement.';panel.appendChild(intro);
-  const choices=[['rain','🌧️','Pluie douce'],['fire','🔥','Cheminée'],['cafe','☕','Bruit de café'],['forest','🌲','Forêt']];
-  choices.forEach(([id,emoji,name])=>{const b=document.createElement('button');b.type='button';b.className='reader-ambience-choice'+(readerAmbienceMode===id?' active':'');const icon=document.createElement('span');icon.textContent=emoji;const label=document.createElement('strong');label.textContent=name;b.append(icon,label);b.onclick=()=>readerPlayAmbience(id);panel.appendChild(b)});
-  const stop=document.createElement('button');stop.type='button';stop.className='reader-memory-save';stop.textContent='Arrêter le son';stop.onclick=()=>{readerStopAmbience();readerShowAmbience()};panel.appendChild(stop);
-  const label=document.createElement('label');label.className='reader-ambience-volume';label.textContent='Volume';panel.appendChild(label);
-  const range=document.createElement('input');range.type='range';range.min='0';range.max='50';range.value=String(Math.round(readerAmbienceVolume*100));range.setAttribute('aria-label','Volume de l’ambiance');range.oninput=()=>readerSetAmbienceVolume(Number(range.value)/100);panel.appendChild(range);
-  const value=document.createElement('small');value.id='readerAmbienceVolumeValue';value.className='reader-memory-meta';value.textContent=Math.round(readerAmbienceVolume*100)+' %';panel.appendChild(value);
-  const hint=document.createElement('p');hint.className='reader-ambience-hint';hint.textContent='La lecture audio est coupée automatiquement si la synthèse vocale du navigateur devient active.';panel.appendChild(hint);
 }
 function readerShowMemory(reminder=false){
   const panel=readerExtraStart(reminder?'Rappel d’intrigue':'Mémoire de lecture');if(!panel)return;
@@ -1568,6 +1532,7 @@ function readerShowMemory(reminder=false){
     characters.forEach(item=>{
       const row=document.createElement('div');row.className='reader-memory-entry';
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette fiche';remove.setAttribute('aria-label','Supprimer '+item.name);remove.onclick=()=>readerMemoryDeleteCharacter(item.id);row.appendChild(remove);
+      if(item.photo){const photo=document.createElement('img');photo.src=item.photo;photo.alt='Portrait de '+(item.name||'personnage');photo.loading='lazy';photo.style.cssText='width:58px;height:72px;object-fit:cover;border-radius:9px;float:left;margin:0 12px 8px 0;border:1px solid var(--r-line)';row.appendChild(photo)}
       const name=document.createElement('strong');name.textContent=item.name||'Personnage';row.appendChild(name);
       if(item.role){const role=document.createElement('p');role.textContent=item.role;row.appendChild(role)}
       if(item.relation){const relation=document.createElement('p');relation.textContent='Liens : '+item.relation;row.appendChild(relation)}
@@ -1579,6 +1544,11 @@ function readerShowMemory(reminder=false){
   addField('readerMemoryName','Nom du personnage','Nom');
   addField('readerMemoryRole','Qui est-ce ?','Rôle ou description connue');
   addField('readerMemoryRelation','Ses liens avec les autres personnages','Relations déjà découvertes');
+  const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Photo du personnage (facultative)';panel.appendChild(photoLabel);
+  const photoInput=document.createElement('input');photoInput.type='file';photoInput.id='readerMemoryPhoto';photoInput.accept='image/*';photoInput.className='reader-memory-field';panel.appendChild(photoInput);
+  const photoPreview=document.createElement('img');photoPreview.alt='Aperçu du portrait';photoPreview.hidden=true;photoPreview.style.cssText='width:76px;height:96px;object-fit:cover;border-radius:10px;margin:2px 0 8px';panel.appendChild(photoPreview);
+  photoInput.onchange=async()=>{photoInput.dataset.compressedPhoto='';photoPreview.hidden=true;const file=photoInput.files?.[0];if(!file)return;const data=await readerMemoryReadPhoto(file);if(data){photoInput.dataset.compressedPhoto=data;photoPreview.src=data;photoPreview.hidden=false}};
+
   const add=document.createElement('button');add.type='button';add.className='reader-memory-save';add.textContent='Ajouter à la page '+(page||'…');add.onclick=readerMemoryAddCharacter;panel.appendChild(add);
   const foot=document.createElement('p');foot.className='reader-memory-meta';foot.style.cssText='margin-top:12px;line-height:1.5';foot.textContent='Important : ces fiches sont tes propres rappels. Book Bloom ne génère pas encore automatiquement de résumés à partir du texte du livre ; cette étape nécessitera un service d’analyse sécurisé.';panel.appendChild(foot);
 }
@@ -1970,7 +1940,7 @@ function syncReaderBookProgress(){
   if(changed){persist();renderLibrary()}
 }
 async function closeReader(){
-  readerStopAmbience();closeReaderTools();clearTimeout(readerSaveTimer);clearTimeout(readerChromeTimer);
+  closeReaderTools();clearTimeout(readerSaveTimer);clearTimeout(readerChromeTimer);
   try{await saveReaderState()}catch(e){console.warn('Sauvegarde avant fermeture',e)}
   syncReaderBookProgress();
   try{readerRendition?.destroy()}catch(e){}
