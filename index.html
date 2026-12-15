@@ -1496,7 +1496,9 @@ function readerMemoryAddCharacter(){
   const name=document.getElementById('readerMemoryName')?.value.trim()||'';
   const role=document.getElementById('readerMemoryRole')?.value.trim()||'';
   const relation=document.getElementById('readerMemoryRelation')?.value.trim()||'';
-  const photo=document.getElementById('readerMemoryPhoto')?.dataset.compressedPhoto||'';
+  const photoUrl=(document.getElementById('readerMemoryPhotoUrl')?.value||'').trim();
+  if(photoUrl&&!/^https?:\/\//i.test(photoUrl)){readerToast('Colle une adresse d’image commençant par https:// ou http://.');return}
+  const photo=document.getElementById('readerMemoryPhoto')?.dataset.compressedPhoto||photoUrl;
   if(!name){readerToast('Ajoute au moins le nom du personnage.');return}
   const page=readerMemoryCurrentPage();if(!page){readerToast('Attends que la page actuelle soit déterminée avant d’ajouter un personnage.');return}
   const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
@@ -1517,20 +1519,23 @@ function readerMemoryEditCharacter(id){
     const input=document.createElement(multiline?'textarea':'input');input.className='reader-memory-field';input.value=value||'';input.maxLength=160;editor.appendChild(input);return input;
   };
   const name=field('Nom',item.name),role=field('Rôle ou description',item.role),relation=field('Relations',item.relation);
-  const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Ajouter ou remplacer la photo';editor.appendChild(photoLabel);
+  const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Photo (fichier ou lien URL)';editor.appendChild(photoLabel);
   const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.className='reader-memory-field';editor.appendChild(photoInput);
+  const photoUrl=document.createElement('input');photoUrl.type='url';photoUrl.className='reader-memory-field';photoUrl.placeholder='https://…';photoUrl.value=item.photo&&!item.photo.startsWith('data:')?item.photo:'';photoUrl.setAttribute('aria-label','Adresse URL de la photo');editor.appendChild(photoUrl);
   const preview=document.createElement('img');preview.alt='Aperçu du portrait';preview.style.cssText='width:76px;height:96px;object-fit:cover;border-radius:10px;margin:2px 0 8px';preview.hidden=!item.photo;if(item.photo)preview.src=item.photo;editor.appendChild(preview);
-  photoInput.onchange=async()=>{const file=photoInput.files?.[0];if(!file)return;const data=await readerMemoryReadPhoto(file);if(data){photoInput.dataset.compressedPhoto=data;preview.src=data;preview.hidden=false}};
-  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-  const save=document.createElement('button');save.type='button';save.className='reader-memory-save';save.textContent='Enregistrer';save.onclick=()=>{
+  photoInput.onchange=async()=>{const file=photoInput.files?.[0];if(!file)return;const data=await readerMemoryReadPhoto(file);if(data){photoInput.dataset.compressedPhoto=data;photoUrl.value='';preview.src=data;preview.hidden=false}};
+  photoUrl.onchange=()=>{const url=photoUrl.value.trim();if(url&&/^https?:\/\//i.test(url)){photoInput.dataset.compressedPhoto='';preview.src=url;preview.hidden=false}};
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px';
+  const save=document.createElement('button');save.type='button';save.textContent='Enregistrer';save.style.cssText='border:0;background:transparent;color:var(--r-sage);font:600 12px inherit;padding:5px 0;cursor:pointer';save.onclick=()=>{
     const updatedName=name.value.trim();if(!updatedName){readerToast('Le nom du personnage est obligatoire.');return}
+    const url=photoUrl.value.trim();if(url&&!/^https?:\/\//i.test(url)){readerToast('Le lien doit commencer par https:// ou http://.');return}
     item.name=updatedName;item.role=role.value.trim();item.relation=relation.value.trim();
-    if(photoInput.dataset.compressedPhoto)item.photo=photoInput.dataset.compressedPhoto;
+    if(photoInput.dataset.compressedPhoto)item.photo=photoInput.dataset.compressedPhoto;else if(url)item.photo=url;
     scheduleReaderSave();readerToast('Fiche de '+item.name+' mise à jour.');readerShowMemory();
   };
-  const cancel=document.createElement('button');cancel.type='button';cancel.className='reader-memory-save';cancel.textContent='Annuler';cancel.style.cssText='background:transparent;color:var(--r-ink);border:1px solid var(--r-line)';cancel.onclick=()=>editor.remove();
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.style.cssText='border:0;background:transparent;color:var(--r-muted);font:12px inherit;padding:5px 0;cursor:pointer';cancel.onclick=()=>editor.remove();
   actions.append(save,cancel);editor.appendChild(actions);
-  if(item.photo){const clear=document.createElement('button');clear.type='button';clear.className='reader-memory-save';clear.textContent='Retirer la photo';clear.style.cssText='background:transparent;color:var(--r-ink);border:1px solid var(--r-line)';clear.onclick=()=>{delete item.photo;scheduleReaderSave();readerToast('Photo retirée.');readerShowMemory()};editor.appendChild(clear)}
+  if(item.photo){const clear=document.createElement('button');clear.type='button';clear.textContent='Retirer la photo';clear.style.cssText='border:0;background:transparent;color:var(--r-muted);font:12px inherit;padding:4px 0;text-align:left;cursor:pointer';clear.onclick=()=>{delete item.photo;scheduleReaderSave();readerToast('Photo retirée.');readerShowMemory()};editor.appendChild(clear)}
   row.appendChild(editor);
 }
 function readerMemoryDeleteCharacter(id){
@@ -1562,11 +1567,12 @@ function readerShowMemory(reminder=false){
       const row=document.createElement('div');row.className='reader-memory-entry';row.id='readerMemoryEntry-'+item.id;
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette fiche';remove.setAttribute('aria-label','Supprimer '+item.name);remove.onclick=()=>readerMemoryDeleteCharacter(item.id);row.appendChild(remove);
       if(item.photo){const photo=document.createElement('img');photo.src=item.photo;photo.alt='Portrait de '+(item.name||'personnage');photo.loading='lazy';photo.style.cssText='width:58px;height:72px;object-fit:cover;border-radius:9px;float:left;margin:0 12px 8px 0;border:1px solid var(--r-line)';row.appendChild(photo)}
-      const name=document.createElement('strong');name.textContent=item.name||'Personnage';row.appendChild(name);
       if(item.role){const role=document.createElement('p');role.textContent=item.role;row.appendChild(role)}
       if(item.relation){const relation=document.createElement('p');relation.textContent='Liens : '+item.relation;row.appendChild(relation)}
       const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');row.appendChild(meta);
-      const edit=document.createElement('button');edit.type='button';edit.className='reader-memory-save';edit.textContent='Modifier';edit.style.cssText='margin:8px 0 2px;padding:7px 12px';edit.onclick=()=>readerMemoryEditCharacter(item.id);row.appendChild(edit);panel.appendChild(row);
+      const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px';
+      const name=document.createElement('strong');name.textContent=item.name||'Personnage';name.style.cssText='min-width:0';head.appendChild(name);
+      const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier';edit.setAttribute('aria-label','Modifier '+(item.name||'ce personnage'));edit.style.cssText='flex:0 0 auto;border:0;background:transparent;color:var(--r-muted);font:500 11px inherit;padding:3px 0;cursor:pointer;opacity:.8';edit.onclick=()=>readerMemoryEditCharacter(item.id);head.appendChild(edit);row.appendChild(head);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun personnage consigné pour les pages déjà lues.');
   const formTitle=document.createElement('h3');formTitle.textContent='Ajouter un personnage';formTitle.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 6px;color:var(--r-ink)';panel.appendChild(formTitle);
@@ -1576,6 +1582,7 @@ function readerShowMemory(reminder=false){
   addField('readerMemoryRelation','Ses liens avec les autres personnages','Relations déjà découvertes');
   const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Photo du personnage (facultative)';panel.appendChild(photoLabel);
   const photoInput=document.createElement('input');photoInput.type='file';photoInput.id='readerMemoryPhoto';photoInput.accept='image/*';photoInput.className='reader-memory-field';panel.appendChild(photoInput);
+  const photoUrlInput=document.createElement('input');photoUrlInput.type='url';photoUrlInput.id='readerMemoryPhotoUrl';photoUrlInput.className='reader-memory-field';photoUrlInput.placeholder='https://…';photoUrlInput.setAttribute('aria-label','Adresse URL de la photo');panel.appendChild(photoUrlInput);
   const photoPreview=document.createElement('img');photoPreview.alt='Aperçu du portrait';photoPreview.hidden=true;photoPreview.style.cssText='width:76px;height:96px;object-fit:cover;border-radius:10px;margin:2px 0 8px';panel.appendChild(photoPreview);
   photoInput.onchange=async()=>{photoInput.dataset.compressedPhoto='';photoPreview.hidden=true;const file=photoInput.files?.[0];if(!file)return;const data=await readerMemoryReadPhoto(file);if(data){photoInput.dataset.compressedPhoto=data;photoPreview.src=data;photoPreview.hidden=false}};
 
