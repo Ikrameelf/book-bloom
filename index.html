@@ -1324,33 +1324,82 @@ function readerTocPageNumber(item){
     return Number.isFinite(index)?index+1:null;
   }catch(e){return null}
 }
+function readerPageFromCfi(cfi){
+  try{
+    if(!cfi||!readerBook?.locations||!readerLocationsTotal)return null;
+    const index=readerBook.locations.locationFromCfi(cfi);
+    return Number.isFinite(index)?index+1:null;
+  }catch(e){return null}
+}
+function readerHighlightColors(){
+  return [
+    {id:'yellow',label:'Jaune',value:'rgba(244,205,92,.52)'},
+    {id:'pink',label:'Rose',value:'rgba(244,151,177,.48)'},
+    {id:'blue',label:'Bleu',value:'rgba(132,190,239,.48)'},
+    {id:'green',label:'Vert',value:'rgba(153,205,157,.5)'},
+    {id:'purple',label:'Violet',value:'rgba(190,166,225,.5)'}
+  ];
+}
+function readerApplyHighlightColor(cfi,colorId){
+  if(!readerRendition||!readerCurrent||!cfi)return;
+  const color=readerHighlightColors().find(item=>item.id===colorId)||readerHighlightColors()[0];
+  const state=readerCurrent.reading_state||(readerCurrent.reading_state={});
+  state.highlightColors=state.highlightColors||{};
+  state.highlightColors[cfi]=color.id;
+  try{
+    readerRendition.annotations.remove(cfi,'highlight');
+    readerRendition.annotations.highlight(cfi,{},(event,cfiRange,contents)=>readerOpenSavedHighlight(cfiRange||cfi,contents),'book-bloom-highlight',{'fill':color.value,'fill-opacity':'0.52','mix-blend-mode':'multiply'});
+    scheduleReaderSave();
+  }catch(e){console.warn('Changement de couleur du surlignage',e)}
+}
 function readerShowNotebook(){
   const panel=readerExtraStart('Mon carnet de lecture');if(!panel)return;
   const state=readerCurrent?.reading_state||{};
   const bookmarks=readerBookmarkList();
   const highlights=Array.isArray(state.highlights)?state.highlights:[];
   const addSection=heading=>{const h=document.createElement('h3');h.textContent=heading;h.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 7px;color:var(--r-ink)';panel.appendChild(h)};
+  const addPage=(row,cfi,pageFallback)=>{
+    const page=readerPageFromCfi(cfi)||pageFallback;
+    if(page){const meta=document.createElement('small');meta.textContent='p. '+page;meta.style.cssText='display:block;color:var(--r-muted);font-size:10px;margin-top:4px';row.appendChild(meta)}
+  };
   addSection('Mes notes');
-  if(state.note?.trim()){const note=document.createElement('p');note.className='reader-extra-note';note.textContent=state.note;panel.appendChild(note)}
-  else readerExtraEmpty(panel,'Tu n’as pas encore ajouté de note personnelle.');
+  if(state.note?.trim()){
+    const note=document.createElement('p');note.className='reader-extra-note';note.textContent=state.note;panel.appendChild(note);
+    const noteMeta=document.createElement('small');noteMeta.textContent='Note personnelle';noteMeta.style.cssText='display:block;color:var(--r-muted);font-size:10px;margin-top:4px';panel.appendChild(noteMeta);
+  }else readerExtraEmpty(panel,'Tu n’as pas encore ajouté de note personnelle.');
   addSection('Mes passages annotés');
   if(highlights.length){
     highlights.slice().reverse().forEach((cfi,index)=>{
-      const row=document.createElement('div');row.className='reader-extra-row';
+      const row=document.createElement('div');row.className='reader-extra-row';row.style.cssText='align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--r-line)';
+      const details=document.createElement('div');details.style.cssText='flex:1;min-width:0';
       const label=document.createElement('span');let excerpt='';
       try{excerpt=readerRendition?.getRange(cfi)?.toString?.()||''}catch(e){}
-      label.textContent=excerpt.replace(/\s+/g,' ').trim()||('Passage surligné '+(highlights.length-index));
+      label.textContent=excerpt.replace(/\\s+/g,' ').trim()||('Passage surligné '+(highlights.length-index));
+      label.style.cssText='display:block;font:13px/1.5 Georgia,serif;color:var(--r-ink)';
+      details.appendChild(label);addPage(details,cfi);
+      const colorLabel=document.createElement('small');colorLabel.textContent='Couleur';colorLabel.style.cssText='display:block;margin-top:7px;color:var(--r-muted);font-size:10px';details.appendChild(colorLabel);
+      const palette=document.createElement('div');palette.style.cssText='display:flex;gap:8px;align-items:center;margin-top:5px';
+      const currentColor=state.highlightColors?.[cfi]||'yellow';
+      readerHighlightColors().forEach(color=>{
+        const swatch=document.createElement('button');swatch.type='button';swatch.title=color.label;swatch.setAttribute('aria-label','Couleur '+color.label);
+        swatch.style.cssText='width:21px;height:21px;border-radius:50%;border:2px solid '+(currentColor===color.id?'var(--r-accent)':'var(--r-line)')+';background:'+color.value+';padding:0;cursor:pointer';
+        swatch.onclick=()=>{readerApplyHighlightColor(cfi,color.id);readerShowNotebook()};
+        palette.appendChild(swatch);
+      });
+      details.appendChild(palette);
       const go=document.createElement('button');go.textContent='Voir';go.onclick=()=>{readerRendition?.display(cfi);panel.hidden=true;readerScheduleChromeHide()};
-      row.append(label,go);panel.appendChild(row);
+      row.append(details,go);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun passage surligné pour le moment.');
   addSection('Mes signets');
   if(bookmarks.length){
     bookmarks.slice().reverse().forEach(entry=>{
-      const row=document.createElement('div');row.className='reader-extra-row';
-      const label=document.createElement('span');label.textContent=entry.label||(entry.cfi?'Emplacement enregistré':'Page '+(entry.page||''));
+      const row=document.createElement('div');row.className='reader-extra-row';row.style.cssText='align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--r-line)';
+      const details=document.createElement('div');details.style.cssText='flex:1;min-width:0';
+      const label=document.createElement('span');label.textContent=entry.label||(entry.cfi?'Emplacement enregistré':'Page '+(entry.page||''));details.appendChild(label);
+      addPage(details,entry.cfi,entry.page);
       const go=document.createElement('button');go.textContent='Reprendre';go.onclick=()=>{if(entry.cfi&&readerRendition)readerRendition.display(entry.cfi);else if(entry.page&&readerPdfDoc)renderReaderPdfPage(entry.page);panel.hidden=true;readerScheduleChromeHide()};
-      row.append(label,go);panel.appendChild(row);
+      row.append(details,go);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun signet enregistré.');
   const edit=document.createElement('button');edit.type='button';edit.textContent='Écrire / modifier ma note';edit.style.cssText='margin-top:16px;border:1px solid var(--r-line);border-radius:9px;background:var(--r-soft);color:var(--r-ink);padding:10px 13px;font-size:12px';edit.onclick=readerShowNotes;panel.appendChild(edit);
