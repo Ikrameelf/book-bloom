@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Book Bloom",
+  "short_name": "Book Bloom",
+  "description": "Ton jardin littéraire personnel",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f1e9",
+  "theme_color": "#29483b",
+  "icons": [
+    {
+      "src": "/book-bloom-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
