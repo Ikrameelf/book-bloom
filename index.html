@@ -1464,7 +1464,9 @@ async function readerLookup(mode){
       }
       if(!entries.length)throw Error('Aucune définition trouvée. Vérifie le mot sélectionné ou essaie une autre forme du mot.');
       if(usedLanguage==='en'){
+        const parts={noun:'Nom',verb:'Verbe',adjective:'Adjectif',adverb:'Adverbe',pronoun:'Pronom',preposition:'Préposition',conjunction:'Conjonction',interjection:'Interjection',determiner:'Déterminant'};
         for(const entry of entries.slice(0,6)){
+          entry.part=parts[String(entry.part).toLowerCase()]||'Définition';
           try{
             const response=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(entry.meaning)+'&langpair=en|fr');
             if(response.ok){const data=await response.json();if(data.responseStatus===200&&data.responseData?.translatedText)entry.meaning=cleanDictionaryText(data.responseData.translatedText)}
