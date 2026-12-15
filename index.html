@@ -1076,7 +1076,7 @@ function readerPlayTurn(direction){
     sheet.classList.add(direction==='next'?'next':'prev');
     stage.classList.add('is-turning');
     clearTimeout(readerTurnTimer);
-    readerTurnTimer=setTimeout(()=>{stage.classList.remove('is-turning');sheet.classList.remove('next','prev')},500);
+    readerTurnTimer=setTimeout(()=>{stage.classList.remove('is-turning');sheet.classList.remove('next','prev')},620);
   }
   const target=readerRendition?document.getElementById('readerEpub'):document.getElementById('readerPdf');
   if(target){target.classList.remove('turn-next','turn-prev');void target.offsetWidth;target.classList.add(direction==='next'?'turn-next':'turn-prev');setTimeout(()=>target.classList.remove('turn-next','turn-prev'),460)}
@@ -1101,6 +1101,7 @@ function readerNext(){
 }
 async function renderReaderPdfPage(n,turn){
   if(!readerPdfDoc)return;
+  if(turn)readerPlayTurn(turn);
   readerPdfPage=Math.max(1,Math.min(readerPdfDoc.numPages,Number(n)||1));
   const page=await readerPdfDoc.getPage(readerPdfPage);
   const stage=document.getElementById('readerStage'),canvas=document.getElementById('readerPdf');
@@ -1323,7 +1324,7 @@ function readerOpenSavedHighlight(cfi,contents){
   readerSelectedCfi=cfi;
   let text='';
   try{text=readerRendition?.getRange(cfi)?.toString?.()||''}catch(e){}
-  readerSelectedText=String(text).replace(/\\s+/g,' ').trim();
+  readerSelectedText=String(text).replace(/\s+/g,' ').trim();
   readerSelectionKey=readerSelectedText+'|'+cfi;
   const panel=document.getElementById('readerToolsPanel'),remove=document.getElementById('readerRemoveHighlightBtn');
   if(panel){panel.hidden=false;panel.classList.remove('has-result');}
