@@ -1465,7 +1465,7 @@ function readerMemoryCurrentPage(){
   if(readerRendition&&readerCurrentCfi&&readerBook?.locations&&readerLocationsTotal){
     try{const idx=readerBook.locations.locationFromCfi(readerCurrentCfi);const page=readerDisplayPageNumber(idx);if(Number.isFinite(page)&&page>0)return page}catch(e){}
   }
-  const label=String(readerCurrent?.reading_state?.progressLabel||'').match(/Page\\s+(\\d+)/i);
+  const label=String(readerCurrent?.reading_state?.progressLabel||'').match(/Page\s+(\d+)/i);
   if(label)return Number(label[1]);
   const total=readerDisplayPageCount(),pct=readerProgressPercent;
   return total&&Number.isFinite(pct)?Math.max(1,Math.round(total*pct/100)):null;
