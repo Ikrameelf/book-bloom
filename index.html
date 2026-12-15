@@ -401,6 +401,7 @@ body.reader-open{overflow:hidden}
 
 /* Scène de lecture */
 .reader-stage{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--r-bg);padding:0}
+.reader-opening{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--r-bg);color:var(--r-ink);font-family:'DM Sans',sans-serif;opacity:1;transition:opacity .38s ease}.reader-opening.is-leaving{opacity:0;pointer-events:none}.reader-opening-cover{width:min(42vw,220px);height:auto;aspect-ratio:2/3;border-radius:4px 9px 9px 4px;overflow:hidden;position:relative;background:var(--r-soft);box-shadow:0 24px 55px #0005,inset 5px 0 0 #ffffff25;transform-origin:left center;animation:readerCoverOpen .72s cubic-bezier(.2,.75,.25,1) both}.reader-opening-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 16%,#ffffff12 48%,#0002 100%);pointer-events:none}.reader-opening-cover img{width:100%;height:100%;object-fit:cover}.reader-opening-cover .kindle-cover-fallback{height:100%;display:flex;flex-direction:column;justify-content:center;padding:18px;text-align:center}.reader-opening-title{font:500 17px/1.3 'Playfair Display',serif;text-align:center;max-width:min(80vw,340px)}.reader-opening-author{font-size:12px;color:var(--r-muted);margin-top:-12px}@keyframes readerCoverOpen{0%{opacity:0;transform:perspective(900px) rotateY(-32deg) translateY(18px) scale(.92)}65%{opacity:1;transform:perspective(900px) rotateY(8deg) translateY(-3px) scale(1.02)}100%{opacity:1;transform:perspective(900px) rotateY(0) translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.reader-opening-cover{animation:none}}
 #readerEpub{position:absolute;top:52px;bottom:50px;left:50%;transform:translateX(-50%);width:min(820px,100%);height:auto;background:transparent}
 #readerEpub iframe{background:transparent!important;border:0}
 #readerPdf{display:none;max-width:calc(100% - 34px);max-height:calc(100% - 108px);background:#fff;box-shadow:0 10px 38px #0003,0 0 0 1px #00000010;touch-action:pan-y}
@@ -672,7 +673,7 @@ body.reader-open{overflow:hidden}
 <div id="pages">
 <div class="page" id="home"><div class="hero"><div><h2>Une histoire fleurit à chaque page.</h2><p>Bienvenue dans ton petit jardin littéraire.</p><button class="btn light" onclick="navigate('random')">✧ Choisir mon prochain livre</button></div><div class="flower">✿</div></div>
 <div class="stats" id="homeStats"></div><section><div class="sectionhead"><h2>Mes lectures en cours</h2><button class="btn small light" onclick="navigate('reading')">Tout voir</button></div><div id="homeReading"></div></section><section><div class="sectionhead"><h2>Dernières petites aventures</h2><button class="btn small light" onclick="navigate('library')">Bibliothèque</button></div><div id="recent"></div></section></div>
-<div class="page active" id="library"><h1>Ma bibliothèque</h1><p class="subtitle">Toutes les histoires qui m'accompagnent.</p><div class="filters"><input id="search" placeholder="Rechercher un titre, un auteur…" oninput="saveLibraryPrefs();renderLibrary()"><select id="statusFilter" onchange="saveLibraryPrefs();renderLibrary()"><option value="">Tous les statuts</option><option>À lire</option><option>En cours</option><option>Lu</option><option>Abandonné</option><option>En pause</option><option>À relire</option></select><select id="sort" onchange="saveLibraryPrefs();renderLibrary()"><option value="added">Ajout récent</option><option value="title">Titre</option><option value="author">Auteur</option><option value="rating">Note</option><option value="pages">Pages</option><option value="progress">Progression · du plus avancé au moins avancé</option></select><button id="libraryViewToggle" class="btn small light" onclick="toggleView()">▦ Vue grille</button></div><div id="libraryGrid"></div></div>
+<div class="page active" id="library"><h1>Ma bibliothèque</h1><p class="subtitle">Toutes les histoires qui m'accompagnent.</p><div class="filters"><input id="search" placeholder="Rechercher un titre, un auteur…" oninput="saveLibraryPrefs();renderLibrary()"><select id="statusFilter" onchange="saveLibraryPrefs();renderLibrary()"><option value="">Tous les statuts</option><option>À lire</option><option>En cours</option><option>Lu</option><option>Abandonné</option><option>En pause</option><option>À relire</option></select><select id="sort" onchange="saveLibraryPrefs();renderLibrary()"><option value="added">Ajout récent</option><option value="title">Titre</option><option value="author">Auteur</option><option value="rating">Note</option><option value="pages">Pages</option><option value="progress">Progression · du plus avancé au moins avancé</option><option value="lastOpened">Derniers ouverts</option></select><button id="libraryViewToggle" class="btn small light" onclick="toggleView()">▦ Vue grille</button></div><div id="libraryGrid"></div></div>
 <div class="page" id="reader"><div class="reader-page-head"><div><p class="eyebrow">BIBLIOTHÈQUE NUMÉRIQUE</p><h1>Ma liseuse</h1><p class="subtitle">Vos histoires préférées, avec reprise automatique de la lecture, comme sur une Kindle.</p></div><div class="reader-page-actions"><label class="btn" for="readerFile">＋ Importer un EPUB / PDF</label><input id="readerFile" type="file" accept=".epub,.pdf,application/epub+zip,application/pdf" style="display:none" onchange="uploadReaderFile(event)"><button class="btn light" onclick="loadReaderLibrary()" title="Actualiser la bibliothèque numérique" aria-label="Actualiser la bibliothèque numérique">↻</button></div></div><div id="readerStats" class="kindle-stats"></div><div id="readerLibrary"></div><p class="muted" id="readerStatus">Connecte-toi à ton compte Book Bloom pour accéder à ta liseuse sur tes appareils.</p></div>
 <div class="page" id="reading"><h1>En ce moment</h1><p class="subtitle">Tout doucement, page après page.</p><div id="readingList"></div></div>
 <div class="page" id="random"><h1>La magie du hasard</h1><p class="subtitle">Laisse une histoire te trouver.</p><div class="card randomwrap"><p>Un petit défi tout doux : 20 pages, pas plus.</p><div id="randomResult"><p class="empty">Prête à découvrir ton prochain livre ?</p></div><button class="btn" onclick="drawRandom()">✧ Lancer le tirage</button></div></div>
@@ -838,6 +839,7 @@ function updateReaderProgress(percent,remaining){
   const p=document.getElementById('readerPercent'),f=document.getElementById('readerProgressFill'),r=document.getElementById('readerRemaining');
   if(p)p.textContent=readerProgressPercent+' %';if(f)f.style.width=readerProgressPercent+'%';if(r)r.textContent=remaining||'';
 }
+function readerFinishOpening(){const splash=document.getElementById('readerOpening');if(!splash)return;splash.classList.add('is-leaving');setTimeout(()=>splash.remove(),400)}
 function readerShowLoading(message,isError){
   const el=document.getElementById('readerLoading');if(!el)return;
   if(!message){el.classList.remove('appear','error');return}
@@ -873,7 +875,7 @@ function setReaderHeader(doc,title,author){
 }
 function readerStyleCSS(){
   const c=readerThemeColors(readerTheme);
-  const widths={wide:'97%',normal:'88%',narrow:'74%'};
+  const widths={wide:'92%',normal:'78%',narrow:'62%'};
   const fam=readerFontStack(),lh=readerLineSpacing,size=readerFontSize;
   const width=widths[readerMargins]||widths.normal;
   const align=readerJustify?'justify':'left';
@@ -1574,8 +1576,9 @@ async function openReaderBook(id){
   setReaderHeader(doc,doc.title,doc.author);
   const overlay=document.getElementById('readerOverlay');
   overlay.classList.add('open');overlay.classList.remove('pdf-mode','epub-mode','chrome-hidden');document.body.classList.add('reader-open');
+  const oldSplash=document.getElementById('readerOpening');if(oldSplash)oldSplash.remove();const splash=document.createElement('div');splash.id='readerOpening';splash.className='reader-opening';splash.innerHTML='<div class="reader-opening-cover">'+readerDocCoverHTML(doc)+'</div><div class="reader-opening-title">'+esc(doc.title||'Sans titre')+'</div><div class="reader-opening-author">'+esc(doc.author||'')+'</div>';document.getElementById('readerStage').appendChild(splash);
   try{if(overlay.requestFullscreen&&!document.fullscreenElement){const fullscreenRequest=overlay.requestFullscreen({navigationUI:'hide'});if(fullscreenRequest?.catch)fullscreenRequest.catch(e=>console.info('Plein écran non disponible',e))}}catch(e){console.info('Plein écran non disponible',e)}
-  readerShowLoading('Ouverture du livre…');
+  readerShowLoading('');
   document.getElementById('readerNote').value=doc.reading_state?.note||'';
   setReaderTheme(readerTheme,false);setReaderBrightness(readerBrightness,false);readerUpdateBookmarkUI();
   readerShowChrome();
@@ -1586,7 +1589,11 @@ async function openReaderBook(id){
     if(doc.file_type==='epub'){overlay.classList.add('epub-mode');await openReaderEpub(doc,buffer)}
     else{overlay.classList.add('pdf-mode');await openReaderPdf(doc,buffer)}
     readerSetControls();readerShowChrome();readerUpdateBookmarkUI();
-  }catch(e){console.error(e);readerShowLoading('Impossible d’ouvrir ce fichier : '+(e.message||'erreur inconnue'),true)}
+    await new Promise(resolve=>setTimeout(resolve,650));readerFinishOpening();
+    const openedAt=new Date().toISOString();doc.reading_state=doc.reading_state||{};doc.reading_state.lastOpenedAt=openedAt;doc.updated_at=openedAt;
+    if(currentUser&&supabaseClient){const {error:openSaveError}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:doc.reading_state,updated_at:openedAt}).eq('id',doc.id);if(openSaveError)console.warn('Date de dernière ouverture non synchronisée',openSaveError)}
+    const linkedBook=books.find(b=>String(b.id)===String(doc.reading_state?.linkedBookId));if(linkedBook){linkedBook.lastOpenedAt=openedAt;persist()}
+  }catch(e){console.error(e);readerFinishOpening();readerShowLoading('Impossible d’ouvrir ce fichier : '+(e.message||'erreur inconnue'),true)}
 }
 async function saveReaderState(){
   if(!readerCurrent)return;
@@ -1681,7 +1688,7 @@ function renderReaderLibrary(){
     host.innerHTML='<div class="kindle-library-empty"><strong>Votre bibliothèque numérique est vide</strong>Importez un EPUB ou un PDF : il apparaîtra ici, avec reprise automatique de la lecture.</div>';
     if(stats)stats.innerHTML='';return;
   }
-  const sorted=readerDocs.slice().sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+  const sorted=readerDocs.slice().sort((a,b)=>String(b.reading_state?.lastOpenedAt||b.updated_at||'').localeCompare(String(a.reading_state?.lastOpenedAt||a.updated_at||'')));
   const continueDoc=sorted.find(d=>{const p=readerDocPercent(d);return p>0&&p<100})||sorted[0];
   const pct=readerDocPercent(continueDoc);
   const linked=books.find(b=>String(b.id)===String(continueDoc.reading_state?.linkedBookId));
@@ -1791,7 +1798,7 @@ function renderHome(){let c=statusCounts();document.getElementById('homeStats').
 function renderLibrary(){
 let q=(document.getElementById('search')?.value||'').toLowerCase(),st=document.getElementById('statusFilter')?.value||'',sort=document.getElementById('sort')?.value||'added';
 let arr=books.filter(b=>(!q||(b.title+' '+b.author+' '+b.genre+' '+b.tags).toLowerCase().includes(q))&&(!st||b.status===st));
-arr.sort((a,b)=>sort==='title'?(a.title||'').localeCompare(b.title||''):sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='rating'?(b.rating||0)-(a.rating||0):sort==='pages'?(b.pages||0)-(a.pages||0):sort==='progress'?((b.status==='Lu'?100:b.pages?Math.min(100,(b.progress||0)/b.pages*100):0)-(a.status==='Lu'?100:a.pages?Math.min(100,(a.progress||0)/a.pages*100):0)):(b.added||'').localeCompare(a.added||''));
+arr.sort((a,b)=>sort==='title'?(a.title||'').localeCompare(b.title||''):sort==='author'?(a.author||'').localeCompare(b.author||''):sort==='rating'?(b.rating||0)-(a.rating||0):sort==='pages'?(b.pages||0)-(a.pages||0):sort==='progress'?((b.status==='Lu'?100:b.pages?Math.min(100,(b.progress||0)/b.pages*100):0)-(a.status==='Lu'?100:a.pages?Math.min(100,(a.progress||0)/a.pages*100):0)):sort==='lastOpened'?String(b.lastOpenedAt||'').localeCompare(String(a.lastOpenedAt||'')):(b.added||'').localeCompare(a.added||''));
 let el=document.getElementById('libraryGrid');if(!el)return;let viewButton=document.getElementById('libraryViewToggle');if(viewButton)viewButton.textContent=listView?'▦ Vue grille':'☷ Vue liste';if(!listView){el.innerHTML=arr.length?'<div class="library-grid-view">'+arr.map(b=>'<article class="library-grid-card" onclick="detail(\''+b.id+'\')"><div class="library-grid-cover">'+cover(b)+'</div><div class="library-grid-title">'+esc(b.title)+'</div><div class="library-grid-author">'+esc(b.author||'Auteur non renseigné')+'</div><span class="pill">'+esc(b.status||'À lire')+'</span>'+(b.pages?'<div class="library-card-progress"><div class="library-card-progress-label"><span>'+(b.status==='Lu'?'Terminé':(b.progress||0)+' / '+b.pages+' pages')+'</span><strong>'+(b.status==='Lu'?100:Math.min(100,Math.round((b.progress||0)/b.pages*100)))+'%</strong></div><div class="library-card-progress-track"><div style="width:'+(b.status==='Lu'?100:Math.min(100,Math.round((b.progress||0)/b.pages*100)))+'%"></div></div></div>':'')+'<div class="library-grid-actions"><label onclick="event.stopPropagation()"><input type="checkbox" '+(selectedBookIds.has(String(b.id))?'checked':'')+' aria-label="Sélectionner '+esc(b.title)+'" onchange="toggleBookSelection(\''+b.id+'\',this.checked)"> Sélectionner</label><button type="button" onclick="event.stopPropagation();deleteBook(\''+b.id+'\')">Supprimer</button></div></article>').join('')+'</div>':'<div class="library-empty">Aucun livre trouvé 🌿<br><small>Essaie un autre titre ou modifie tes filtres.</small></div>';return;}let selectedVisible=arr.length>0&&arr.every(b=>selectedBookIds.has(String(b.id)));
 let toolbar=arr.length?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 2px 10px;padding:7px 0;border-bottom:1px solid var(--line)"><button class="btn small light" style="padding:6px 10px;font-size:11px" onclick="selectVisibleBooks()">'+(selectedVisible?'Désélectionner':'Tout sélectionner')+'</button><span style="font-size:11px;color:var(--muted)">'+selectedBookIds.size+' sélectionné(s)</span><button class="btn small light" style="padding:6px 8px;font-size:11px;opacity:.75" onclick="clearBookSelection()">Effacer</button><select id="bulkBookStatus" aria-label="Nouveau statut" style="flex:1;min-width:130px;max-width:190px;padding:7px 9px;font-size:12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--muted)"><option value="">Nouveau statut…</option><option>À lire</option><option>En cours</option><option>Lu</option><option>Abandonné</option><option>En pause</option><option>À relire</option></select><button class="btn small light" style="padding:6px 10px;font-size:11px" onclick="applyBulkBookStatus()">Appliquer</button></div>':'';
 el.innerHTML=arr.length?toolbar+'<div class="library-list">'+arr.map(b=>{
@@ -1840,7 +1847,7 @@ function saveBook(){
 }
 function closeModal(){document.getElementById('modal').classList.remove('show','detail-mode')}
 async function detail(id){
- let b=books.find(x=>x.id===id);if(!b)return;selected=b;if(currentUser&&supabaseClient){const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});if(!error)readerDocs=data||[];}
+ let b=books.find(x=>x.id===id);if(!b)return;b.lastOpenedAt=new Date().toISOString();persist();selected=b;if(currentUser&&supabaseClient){const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});if(!error)readerDocs=data||[];}
  const modal=document.getElementById('modal');modal.classList.add('detail-mode');
  document.getElementById('modalTitle').textContent=b.title;
  const pct=b.pages?Math.min(100,Math.round((b.progress||0)/b.pages*100)):0;
