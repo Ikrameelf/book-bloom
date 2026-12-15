@@ -532,6 +532,7 @@ body.reader-open{overflow:hidden}
 .reader-tool-btn:active{transform:scale(.94)}
 .reader-tool-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .reader-tool-btn.on{color:var(--r-accent)}
+.reader-highlight-palette{display:flex;flex:1 0 100%;justify-content:center;gap:9px;padding:8px 5px 5px;border-top:1px solid var(--r-line);margin-top:4px}.reader-highlight-palette[hidden]{display:none}
 .reader-tools-divider{width:1px;height:20px;margin:0 3px;background:var(--r-line);flex:0 0 auto}
 .reader-lookup-result{flex-basis:100%;width:100%;max-height:190px;overflow:auto;margin:4px 2px 0;padding:9px 3px 2px;border-top:1px solid var(--r-line);font-size:12px;line-height:1.5;color:var(--r-ink);text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 @keyframes readerPopIn{from{opacity:0;transform:translate(-50%,4px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
@@ -712,7 +713,7 @@ body.reader-open{overflow:hidden}
 </div>
 <div class="reader-tools-panel" id="readerToolsPanel" hidden role="toolbar" aria-label="Actions sur la sélection">
 <button class="reader-tool-btn" id="readerRemoveHighlightBtn" onclick="unhighlightReaderSelection()" aria-label="Supprimer le surlignage" title="Supprimer le surlignage" hidden>✕</button>
-<button class="reader-tool-btn" onclick="highlightReaderSelection()" aria-label="Surligner" title="Surligner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6 20.4 8.6 10.6 18.4H5.6v-5z"/><path d="M4 21h16"/></svg></button>
+<button class="reader-tool-btn" onclick="readerToggleHighlightPalette()" aria-label="Choisir une couleur de surlignage" title="Couleurs de surlignage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6 20.4 8.6 10.6 18.4H5.6v-5z"/><path d="M4 21h16"/></svg></button><div id="readerHighlightPalette" class="reader-highlight-palette" hidden></div>
 <button class="reader-tool-btn" onclick="readerLookup('definition')" aria-label="Chercher dans le dictionnaire" title="Dictionnaire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.6A2.6 2.6 0 0 1 6.6 3H19v15.4H6.6A2.6 2.6 0 0 0 4 21z"/><path d="M4 5.6V21"/><path d="M8.4 7.6h6.6"/></svg></button>
 <button class="reader-tool-btn" onclick="readerLookup('translate')" aria-label="Traduire la sélection" title="Traduire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h8"/><path d="M8 3.4v1.6"/><path d="M10.4 5c-.6 4-2.6 6.4-6.4 7.6"/><path d="M5.6 8.4c1 2 2.6 3.4 4.6 4.2"/><path d="M12.6 20.6 16.6 10l4 10.6"/><path d="M14 17.2h5.2"/></svg></button>
 <button class="reader-tool-btn" onclick="copyReaderSelection()" aria-label="Copier la sélection" title="Copier"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.8A2.2 2.2 0 0 0 12.8 3.6H6.2A2.2 2.2 0 0 0 4 5.8v6.6A2.2 2.2 0 0 0 6.2 14.6"/></svg></button>
@@ -1337,7 +1338,11 @@ function readerHighlightColors(){
     {id:'pink',label:'Rose',value:'rgba(244,151,177,.48)'},
     {id:'blue',label:'Bleu',value:'rgba(132,190,239,.48)'},
     {id:'green',label:'Vert',value:'rgba(153,205,157,.5)'},
-    {id:'purple',label:'Violet',value:'rgba(190,166,225,.5)'}
+    {id:'purple',label:'Violet',value:'rgba(190,166,225,.5)'},
+    {id:'orange',label:'Orange',value:'rgba(245,166,93,.52)'},
+    {id:'turquoise',label:'Turquoise',value:'rgba(105,205,190,.5)'},
+    {id:'red',label:'Rouge',value:'rgba(231,126,126,.46)'},
+    {id:'lavender',label:'Lavande',value:'rgba(194,178,235,.52)'}
   ];
 }
 function readerApplyHighlightColor(cfi,colorId){
@@ -1377,7 +1382,7 @@ function readerShowNotebook(){
       label.textContent=excerpt.replace(/\\s+/g,' ').trim()||('Passage surligné '+(highlights.length-index));
       label.style.cssText='display:block;font:13px/1.5 Georgia,serif;color:var(--r-ink)';
       details.appendChild(label);addPage(details,cfi);
-      const colorLabel=document.createElement('small');colorLabel.textContent='Couleur';colorLabel.style.cssText='display:block;margin-top:7px;color:var(--r-muted);font-size:10px';details.appendChild(colorLabel);
+      const colorLabel=document.createElement('small');const selectedColor=readerHighlightColors().find(item=>item.id===(state.highlightColors?.[cfi]||'yellow'))||readerHighlightColors()[0];colorLabel.textContent='Couleur : '+selectedColor.label;colorLabel.style.cssText='display:block;margin-top:7px;color:var(--r-muted);font-size:10px';details.appendChild(colorLabel);
       const palette=document.createElement('div');palette.style.cssText='display:flex;gap:8px;align-items:center;margin-top:5px';
       const currentColor=state.highlightColors?.[cfi]||'yellow';
       readerHighlightColors().forEach(color=>{
@@ -1437,16 +1442,30 @@ function readerRemoveHighlight(cfi){
   readerSelectedCfi='';readerUpdateBookmarkUI();scheduleReaderSave();readerShowHighlights();readerToast('Surlignage supprimé.');
 }
 function readerHighlightStyle(cfi){const id=readerCurrent?.reading_state?.highlightColors?.[cfi]||'yellow';const color=readerHighlightColors().find(item=>item.id===id)||readerHighlightColors()[0];return {fill:color.value,'fill-opacity':'0.52','mix-blend-mode':'multiply'}}
-function highlightReaderSelection(){
+function readerToggleHighlightPalette(){
+  const palette=document.getElementById('readerHighlightPalette');if(!palette)return;
+  palette.innerHTML='';
+  readerHighlightColors().forEach(color=>{
+    const swatch=document.createElement('button');swatch.type='button';swatch.title=color.label;swatch.setAttribute('aria-label','Surligner en '+color.label);
+    swatch.style.cssText='width:25px;height:25px;border-radius:50%;border:2px solid var(--r-line);background:'+color.value+';padding:0;cursor:pointer;flex:0 0 auto';
+    swatch.onclick=()=>highlightReaderSelection(color.id);palette.appendChild(swatch);
+  });
+  palette.hidden=!palette.hidden;
+}
+function highlightReaderSelection(colorId='yellow'){
   if(!readerRendition||!readerSelectedCfi||!readerCurrent){toast('Sélectionne un passage dans un EPUB.');return}
   const state=readerCurrent.reading_state||(readerCurrent.reading_state={});
   state.highlights=Array.isArray(state.highlights)?state.highlights:[];
   try{
-    if(!state.highlights.includes(readerSelectedCfi)){
-      readerRendition.annotations.highlight(readerSelectedCfi,{},(event,cfiRange,contents)=>readerOpenSavedHighlight(cfiRange||readerSelectedCfi,contents),'book-bloom-highlight',readerHighlightStyle());
+    if(state.highlights.includes(readerSelectedCfi)){
+      readerApplyHighlightColor(readerSelectedCfi,colorId);
+    }else{
+      const color=readerHighlightColors().find(item=>item.id===colorId)||readerHighlightColors()[0];
+      state.highlightColors=state.highlightColors||{};state.highlightColors[readerSelectedCfi]=color.id;
+      readerRendition.annotations.highlight(readerSelectedCfi,{},(event,cfiRange,contents)=>readerOpenSavedHighlight(cfiRange||readerSelectedCfi,contents),'book-bloom-highlight',readerHighlightStyle(readerSelectedCfi));
       state.highlights.push(readerSelectedCfi);scheduleReaderSave();
     }
-    readerToast('Surlignage enregistré.');closeReaderTools();
+    readerToast('Surlignage '+(readerHighlightColors().find(x=>x.id===colorId)?.label||'enregistré').toLowerCase()+'.');closeReaderTools();
   }catch(e){console.error('Surlignage EPUB',e);toast('Impossible de surligner ce passage.')}
 }
 function readerOpenSavedHighlight(cfi,contents){
