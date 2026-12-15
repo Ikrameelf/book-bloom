@@ -1082,6 +1082,19 @@ function readerLocationCount(){
   if(!readerBook||!readerBook.locations)return 0;
   try{const raw=readerBook.locations.length;const n=Number(typeof raw==='function'?raw.call(readerBook.locations):raw);return Number.isFinite(n)&&n>0?n:0}catch(e){return 0}
 }
+function readerDisplayPageCount(){
+  const linked=books.find(b=>String(b.id)===String(readerCurrent?.reading_state?.linkedBookId));
+  const bookPages=Number(linked?.pages);
+  if(Number.isFinite(bookPages)&&bookPages>0)return Math.round(bookPages);
+  const saved=Number(readerCurrent?.reading_state?.totalPages);
+  if(Number.isFinite(saved)&&saved>0)return Math.round(saved);
+  return readerLocationsTotal||readerLocationCount()||0;
+}
+function readerDisplayPageNumber(locationIndex){
+  const total=readerLocationsTotal||readerLocationCount(),displayTotal=readerDisplayPageCount();
+  if(!total||!displayTotal||!Number.isFinite(Number(locationIndex)))return null;
+  return Math.max(1,Math.min(displayTotal,Math.round(Number(locationIndex)/Math.max(1,total-1)*(displayTotal-1))+1));
+}
 async function readerSaveTotalPages(total,estimated){
   if(!readerCurrent||!Number.isFinite(Number(total))||Number(total)<1)return;
   const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
@@ -1125,9 +1138,9 @@ function readerUpdatePositionFromLocation(loc){
   let pct=Number(loc.start.percentage);
   if(!Number.isFinite(pct))pct=readerProgressPercent/100;
   pct=Math.max(0,Math.min(100,Math.round(pct*100)));
-  const total=readerLocationsTotal||readerLocationCount();
+  const total=readerDisplayPageCount();
   let pageNo=null;
-  if(total&&readerBook?.locations){try{const idx=readerBook.locations.locationFromCfi(readerCurrentCfi);if(Number.isFinite(idx))pageNo=idx+1}catch(e){}}
+  if((readerLocationsTotal||readerLocationCount())&&readerBook?.locations){try{const idx=readerBook.locations.locationFromCfi(readerCurrentCfi);if(Number.isFinite(idx))pageNo=readerDisplayPageNumber(idx)}catch(e){}}
   if(!pageNo&&loc.start.displayed?.page)pageNo=loc.start.displayed.page;
   const chapter=readerChapterName(readerCurrentHref);
   const label=total?'Page '+(pageNo||'…')+' sur '+total:'Page '+(pageNo||'…');
@@ -1728,7 +1741,7 @@ async function openReaderEpub(doc,buffer){
   if(readerRendition.currentLocation())readerUpdatePositionFromLocation(readerRendition.currentLocation());
   readerBook.ready.then(()=>readerBook.locations.generate(1600)).then(()=>{
     readerLocationsTotal=readerLocationCount();
-    if(readerLocationsTotal)readerSaveTotalPages(readerLocationsTotal,true);
+    if(readerLocationsTotal)readerSaveTotalPages(readerDisplayPageCount()||readerLocationsTotal,true);
     readerRefreshTocPageNumbers();
     const loc=readerRendition?.currentLocation();if(loc)readerUpdatePositionFromLocation(loc);
   }).catch(e=>console.warn('EPUB locations',e));
@@ -1808,8 +1821,12 @@ function syncReaderBookProgress(){
   if(!readerCurrent)return;
   const st=readerCurrent.reading_state||{},book=books.find(b=>String(b.id)===String(st.linkedBookId));
   if(!book)return;
-  const pct=Math.round(readerProgressPercent||0);let changed=false;
-  if(book.pages&&pct>0){const pages=Math.min(Number(book.pages),Math.round(Number(book.pages)*pct/100));if(pages>(Number(book.progress)||0)){book.progress=pages;changed=true}}
+  const total=readerDisplayPageCount(),pct=Math.max(0,Math.min(100,Number(readerProgressPercent)||0));
+  if(!total||!pct)return;
+  const page=Math.min(total,Math.max(0,Math.round(total*pct/100)));
+  let changed=false;
+  if(Number(book.pages)!==total){book.pages=total;changed=true}
+  if(Number(book.progress)!==page){book.progress=page;changed=true}
   if(pct>0&&pct<100&&['À lire','À relire'].includes(book.status)){book.status='En cours';book.startDate=book.startDate||new Date().toISOString().slice(0,10);changed=true}
   if(changed)persist();
 }
@@ -1985,8 +2002,8 @@ arr.sort((a,b)=>sort==='title'?(a.title||'').localeCompare(b.title||''):sort==='
 let el=document.getElementById('libraryGrid');if(!el)return;let viewButton=document.getElementById('libraryViewToggle');if(viewButton)viewButton.textContent=listView?'▦ Vue grille':'☷ Vue liste';if(!listView){el.innerHTML=arr.length?'<div class="library-grid-view">'+arr.map(b=>'<article class="library-grid-card" onclick="detail(\''+b.id+'\')"><div class="library-grid-cover">'+cover(b)+'</div><div class="library-grid-title">'+esc(b.title)+'</div><div class="library-grid-author">'+esc(b.author||'Auteur non renseigné')+'</div><span class="pill">'+esc(b.status||'À lire')+'</span>'+(bookPageCount(b)?'<div class="library-card-page-count">'+esc(bookPageCountLabel(b))+'</div><div class="library-card-progress"><div class="library-card-progress-label"><span>'+(b.status==='Lu'?'Terminé':(b.progress||0)+' / '+bookPageCount(b)+' pages')+'</span><strong>'+(b.status==='Lu'?100:Math.min(100,Math.round((b.progress||0)/bookPageCount(b)*100)))+'%</strong></div><div class="library-card-progress-track"><div style="width:'+(b.status==='Lu'?100:Math.min(100,Math.round((b.progress||0)/bookPageCount(b)*100)))+'%"></div></div></div>':'')+'<div class="library-grid-actions"><label onclick="event.stopPropagation()"><input type="checkbox" '+(selectedBookIds.has(String(b.id))?'checked':'')+' aria-label="Sélectionner '+esc(b.title)+'" onchange="toggleBookSelection(\''+b.id+'\',this.checked)"> Sélectionner</label><button type="button" onclick="event.stopPropagation();deleteBook(\''+b.id+'\')">Supprimer</button></div></article>').join('')+'</div>':'<div class="library-empty">Aucun livre trouvé 🌿<br><small>Essaie un autre titre ou modifie tes filtres.</small></div>';return;}let selectedVisible=arr.length>0&&arr.every(b=>selectedBookIds.has(String(b.id)));
 let toolbar=arr.length?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 2px 10px;padding:7px 0;border-bottom:1px solid var(--line)"><button class="btn small light" style="padding:6px 10px;font-size:11px" onclick="selectVisibleBooks()">'+(selectedVisible?'Désélectionner':'Tout sélectionner')+'</button><span style="font-size:11px;color:var(--muted)">'+selectedBookIds.size+' sélectionné(s)</span><button class="btn small light" style="padding:6px 8px;font-size:11px;opacity:.75" onclick="clearBookSelection()">Effacer</button><select id="bulkBookStatus" aria-label="Nouveau statut" style="flex:1;min-width:130px;max-width:190px;padding:7px 9px;font-size:12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--muted)"><option value="">Nouveau statut…</option><option>À lire</option><option>En cours</option><option>Lu</option><option>Abandonné</option><option>En pause</option><option>À relire</option></select><button class="btn small light" style="padding:6px 10px;font-size:11px" onclick="applyBulkBookStatus()">Appliquer</button></div>':'';
 el.innerHTML=arr.length?toolbar+'<div class="library-list">'+arr.map(b=>{
-let pageCount=bookPageCount(b);let pct=pageCount?Math.min(100,Math.round((b.progress||0)/pageCount*100)):0;let meta=[b.genre,bookPageCountLabel(b),b.saga].filter(Boolean).map(esc).join(' · ');
-let progress=b.status==='En cours'?'<div class="library-progress"><div class="library-progressline"><span>Progression</span><span>'+(b.progress||0)+' / '+(b.pages||'?')+' pages · '+pct+'%</span></div><div class="progress"><div style="width:'+pct+'%"></div></div></div>':b.status==='Lu'?'<div class="library-progressline" style="margin-top:8px"><span>Lecture terminée ✨</span></div>':'';
+let pageCount=bookPageCount(b);let pct=pageCount?Math.min(100,Math.round((b.progress||0)/pageCount*100)):0;let meta=[b.genre,b.saga].filter(Boolean).map(esc).join(' · ');
+let progress=b.status==='En cours'?'<div class="library-progress"><div class="library-progressline"><span>Progression</span><span>'+(b.progress||0)+' / '+(pageCount||'?')+' pages · '+pct+'%</span></div><div class="progress"><div style="width:'+pct+'%"></div></div></div>':b.status==='Lu'?'<div class="library-progressline" style="margin-top:8px"><span>Lecture terminée ✨</span></div>':'';
 return '<div class="library-row" onclick="detail(\''+b.id+'\')"><div class="library-thumb">'+cover(b)+'</div><div class="library-info"><div class="library-title"><input type="checkbox" aria-label="Sélectionner '+esc(b.title)+'" '+(selectedBookIds.has(String(b.id))?'checked':'')+' onclick="event.stopPropagation()" onchange="toggleBookSelection(\''+b.id+'\',this.checked)" style="width:15px;height:15px;vertical-align:middle;margin:0 6px 0 0;accent-color:var(--sage)">'+esc(b.title)+'</div><div class="library-author">'+esc(b.author||'Auteur non renseigné')+'</div><div class="library-meta"><span class="pill">'+esc(b.status||'À lire')+'</span>'+(meta?'<span>'+meta+'</span>':'')+'<button type="button" onclick="event.stopPropagation();deleteBook(\''+b.id+'\')" style="padding:3px 5px;margin-left:2px;border:0;background:transparent;color:var(--muted);font-size:10px;text-decoration:underline;text-underline-offset:3px;opacity:.8">Supprimer</button></div>'+progress+'</div><div class="library-rating">'+(b.rating?'★ '+esc(b.rating)+'/5':'')+'</div></div>';}).join('')+'</div>':'<div class="library-empty">Aucun livre trouvé 🌿<br><small>Essaie un autre titre ou modifie tes filtres.</small></div>';
 }
 function toggleBookSelection(id,checked){if(checked)selectedBookIds.add(String(id));else selectedBookIds.delete(String(id));renderLibrary()}
