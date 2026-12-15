@@ -930,6 +930,24 @@ function readerNormalizeContent(contents){
       if(el.closest?.('svg'))return;
       el.style.setProperty('font-family',fam,'important');
     });
+    const chapterPattern=/^(?:(?:chapitre|chapter)\\s+(?:(?:premier|première|premiere|first|one|\\d+|[ivxlcdm]+)\\b.*)|(?:première|premiere|deuxième|troisième|quatrième|dernière|first|second|third)\\s+partie\\b.*|partie\\s+(?:\\d+|[ivxlcdm]+)\\b.*|(?:prologue|épilogue|epilogue|avant[- ]propos|introduction|conclusion|postface))$/i;
+    doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,div').forEach(el=>{
+      if(el.closest?.('svg,table,blockquote,li,header,footer'))return;
+      const text=(el.textContent||'').replace(/\\s+/g,' ').trim();
+      if(!text||text.length>90||!chapterPattern.test(text))return;
+      if([...el.children].some(child=>/^(P|DIV|SECTION|ARTICLE|UL|OL|TABLE)$/i.test(child.tagName)))return;
+      el.classList.add('bb-chapter-heading');
+      el.style.setProperty('display','block','important');
+      el.style.setProperty('font-family','Literata, Georgia, serif','important');
+      el.style.setProperty('font-size','1.8em','important');
+      el.style.setProperty('font-weight','600','important');
+      el.style.setProperty('line-height','1.22','important');
+      el.style.setProperty('letter-spacing','.025em','important');
+      el.style.setProperty('text-align','center','important');
+      el.style.setProperty('text-indent','0','important');
+      el.style.setProperty('margin','2.1em auto 1.15em','important');
+      el.style.setProperty('max-width','100%','important');
+    });
   }catch(e){console.warn('Normalisation du texte',e)}
 }
 function readerApplyStyle(){
