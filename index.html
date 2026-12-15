@@ -731,7 +731,7 @@ body.reader-open{overflow:hidden}
 <div class="reader-sheet-row"><span>Luminosité</span><input id="readerBrightness" type="range" min="30" max="100" value="100" step="1" oninput="setReaderBrightness(this.value)" aria-label="Luminosité de l'écran"></div>
 <div class="reader-sheet-row" data-typography="1"><span>Taille du texte</span><div class="reader-stepper"><button onclick="changeReaderFont(-1)" aria-label="Réduire le texte">A−</button><strong id="readerFontValue">100 %</strong><button onclick="changeReaderFont(1)" aria-label="Agrandir le texte">A+</button></div></div>
 <div class="reader-sheet-row" data-typography="1"><span>Police</span><select id="readerFont" onchange="setReaderTypography()" aria-label="Police de lecture"><option value="Kindle">Kindle</option><option value="Georgia">Littéraire</option><option value="Palatino">Palatino</option><option value="Garamond">Garamond</option><option value="Verdana">Sans confort</option></select></div>
-<div class="reader-sheet-row" data-typography="1"><span>Interligne</span><div class="reader-chips" id="readerSpacingChips"><button class="reader-chip active" data-value="1.35" onclick="setReaderSpacing('1.35')">Serré</button><button class="reader-chip" data-value="1.5" onclick="setReaderSpacing('1.5')">Normal</button><button class="reader-chip" data-value="1.7" onclick="setReaderSpacing('1.7')">Aéré</button></div></div>
+<div class="reader-sheet-row" data-typography="1"><span>Interligne</span><div class="reader-chips" id="readerSpacingChips"><button class="reader-chip" data-value="1.5" onclick="setReaderSpacing('1.5')">Serré</button><button class="reader-chip active" data-value="1.7" onclick="setReaderSpacing('1.7')">Normal</button><button class="reader-chip" data-value="1.95" onclick="setReaderSpacing('1.95')">Aéré</button></div></div>
 <div class="reader-sheet-row" data-typography="1"><span>Marges</span><select id="readerMargins" onchange="setReaderTypography()" aria-label="Marges de lecture"><option value="wide">Larges</option><option value="normal" selected>Confort</option><option value="narrow">Étroites</option></select></div>
 <div class="reader-sheet-row" data-typography="1"><span>Texte justifié</span><button id="readerJustifyBtn" class="reader-toggle active" onclick="toggleReaderJustify()" aria-pressed="true">Oui</button></div>
 <p class="reader-pdf-note" id="readerPdfNote" hidden>Ce document est un PDF : la mise en page est fixe, seuls le thème clair/sombre et la luminosité s'appliquent.</p>
@@ -809,7 +809,7 @@ function deleteTreasureMap(id){if(!confirm('Supprimer cette carte au trésor ? L
 
 let readerDocs=[], readerCurrent=null, readerBook=null, readerRendition=null, readerPdfDoc=null, readerPdfPage=1, readerPdfScale=1.25, readerSaveTimer=null, readerFontSize=100;
 let readerProgressPercent=0, readerSelectedText='', readerSelectedCfi='', readerLocationsTotal=0, readerCurrentCfi='', readerCurrentHref='', readerToc=[], readerChromeTimer=null, readerLastGesture=0, readerLastTurn=0, readerTurnTimer=null, readerResizeTimer=null, readerLayoutTimer=null, readerSelectionKey='';
-let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.35', readerMargins='narrow', readerJustify=true;
+let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.5', readerMargins='narrow', readerJustify=true;
 
 function readerThemeColors(theme){
   if(theme==='sepia')return {bg:'#f4ead6',fg:'#463a2b',muted:'#8a7861',accent:'#7a5b36',sel:'#e6d3b2'};
@@ -817,7 +817,7 @@ function readerThemeColors(theme){
   return {bg:'#fbf8f0',fg:'#2d2a25',muted:'#8b8478',accent:'#3d5d4a',sel:'#e3ebdb'};
 }
 function readerFontStack(){return {Kindle:"Literata,Georgia,'Iowan Old Style',serif",Georgia:"Georgia,'Iowan Old Style','Palatino Linotype',serif",Palatino:"'Palatino Linotype',Palatino,Georgia,serif",Garamond:"Garamond,'Book Antiqua','Times New Roman',serif",Verdana:"Verdana,Geneva,sans-serif"}[readerFontFamily]||"Georgia,serif"}
-function readerNormalizeSpacing(value){const v=String(value||'1.35');if(v==='1.45')return'1.5';if(v==='1.65')return'1.7';if(v==='1.9'||v==='2.1')return'1.7';return ['1.35','1.5','1.7'].includes(v)?v:'1.35'}
+function readerNormalizeSpacing(value){const v=String(value||'1.7');if(v==='1.45')return'1.5';if(v==='1.65')return'1.7';if(v==='1.9'||v==='2.1')return'1.95';return ['1.5','1.7','1.95'].includes(v)?v:'1.7'}
 function readerNormalizeFamily(value){return {Kindle:'Kindle',Georgia:'Georgia',Arial:'Verdana',Verdana:'Verdana',serif:'Georgia','sans-serif':'Verdana',Palatino:'Palatino',Garamond:'Garamond'}[value]||'Kindle'}
 function readerDocPercent(doc){
   const st=doc?.reading_state||{};let p=Number(st.percent);
@@ -875,7 +875,7 @@ function setReaderHeader(doc,title,author){
 }
 function readerStyleCSS(){
   const c=readerThemeColors(readerTheme);
-  const widths={wide:'97%',normal:'88%',narrow:'74%'};
+  const widths={wide:'92%',normal:'78%',narrow:'62%'};
   const fam=readerFontStack(),lh=readerLineSpacing,size=readerFontSize;
   const width=widths[readerMargins]||widths.normal;
   const align=readerJustify?'justify':'left';
@@ -885,7 +885,7 @@ function readerStyleCSS(){
     'body{background:'+c.bg+'!important;color:'+c.fg+'!important;font-family:'+fam+'!important;font-size:'+size+'%!important;line-height:'+lh+'!important;max-width:'+width+'!important;margin:0 auto!important;padding:0 clamp(4px,1.4vw,16px)!important;text-align:'+align+'!important;hyphens:auto!important;-webkit-hyphens:auto!important;overflow-wrap:break-word!important}',
     'body,body *{font-family:'+fam+'!important;color:'+c.fg+'!important;line-height:'+lh+'!important}',
     'body p,body div,body span,body li,body dd,body dt,body blockquote,body td,body th,body a,body em,body strong,body b,body i,body u,body font{font-size:inherit!important}',
-    'body p,body li,body dd,body dt,body blockquote,body td,body th{text-align:'+align+'!important;text-indent:0!important;margin:0 0 .55em!important}',
+    'body p,body li,body dd,body dt,body blockquote,body td,body th{text-align:'+align+'!important;text-indent:0!important;margin:0 0 .85em!important}',
     'body div{text-align:inherit!important}',
     'body h1,body h2,body h3,body h4,body h5,body h6{font-size:1.34em!important;line-height:1.3!important;margin:1em 0 .5em!important;text-align:center!important;text-indent:0!important;font-weight:600!important}',
     'body h2{font-size:1.2em!important}body h3{font-size:1.1em!important}body h4,body h5,body h6{font-size:1em!important}',
@@ -961,7 +961,7 @@ function readerApplyState(doc){
   readerTheme=['light','sepia','dark'].includes(st.theme)?st.theme:'dark';
   readerBrightness=Math.max(30,Math.min(100,Number(st.brightness)||100));
   readerFontFamily=readerNormalizeFamily(st.fontFamily||'Kindle');
-  readerLineSpacing=readerNormalizeSpacing(st.lineSpacing||'1.35');
+  readerLineSpacing=readerNormalizeSpacing(st.lineSpacing||'1.5');
   readerMargins=['wide','normal','narrow'].includes(st.margins)?st.margins:'narrow';
   readerJustify=st.justify!==false;
   readerSetControls();
@@ -1573,12 +1573,10 @@ async function openReaderBook(id){
   document.getElementById('readerPageLabel').textContent=doc.reading_state?.progressLabel||'Page 1';
   document.getElementById('readerChapter').textContent=doc.reading_state?.chapter||'Lecture';
   document.getElementById('readerScrubberLabel').textContent=readerDocPercent(doc)+' %';
-  const linkedBookForOpening=books.find(b=>String(b.id)===String(doc.reading_state?.linkedBookId));
-  const displayTitle=linkedBookForOpening?.title||doc.title,displayAuthor=linkedBookForOpening?.author||doc.author;
-  setReaderHeader(doc,displayTitle,displayAuthor);
+  setReaderHeader(doc,doc.title,doc.author);
   const overlay=document.getElementById('readerOverlay');
   overlay.classList.add('open');overlay.classList.remove('pdf-mode','epub-mode','chrome-hidden');document.body.classList.add('reader-open');
-  const oldSplash=document.getElementById('readerOpening');if(oldSplash)oldSplash.remove();const splash=document.createElement('div');splash.id='readerOpening';splash.className='reader-opening';splash.innerHTML='<div class="reader-opening-cover">'+readerDocCoverHTML(doc)+'</div><div class="reader-opening-title">'+esc(displayTitle||'Sans titre')+'</div><div class="reader-opening-author">'+esc(displayAuthor||'')+'</div>';document.getElementById('readerStage').appendChild(splash);
+  const oldSplash=document.getElementById('readerOpening');if(oldSplash)oldSplash.remove();const splash=document.createElement('div');splash.id='readerOpening';splash.className='reader-opening';splash.innerHTML='<div class="reader-opening-cover">'+readerDocCoverHTML(doc)+'</div><div class="reader-opening-title">'+esc(doc.title||'Sans titre')+'</div><div class="reader-opening-author">'+esc(doc.author||'')+'</div>';document.getElementById('readerStage').appendChild(splash);
   try{if(overlay.requestFullscreen&&!document.fullscreenElement){const fullscreenRequest=overlay.requestFullscreen({navigationUI:'hide'});if(fullscreenRequest?.catch)fullscreenRequest.catch(e=>console.info('Plein écran non disponible',e))}}catch(e){console.info('Plein écran non disponible',e)}
   readerShowLoading('');
   document.getElementById('readerNote').value=doc.reading_state?.note||'';
@@ -1677,8 +1675,6 @@ async function loadReaderLibrary(){
   readerDocs=data||[];renderReaderLibrary();readerStatus(readerDocs.length+' livre(s) numérique(s) synchronisé(s) dans votre cloud privé.');
 }
 function readerDocCoverHTML(doc){
-  const linked=books.find(b=>String(b.id)===String(doc?.reading_state?.linkedBookId));
-  if(linked)return cover(linked);
   const cover=doc?.reading_state?.cover,title=esc(doc.title||'Sans titre');
   if(cover)return'<img src="'+esc(cover)+'" alt="Couverture de '+title+'" loading="lazy">';
   const author=esc((doc.author||'Book Bloom').slice(0,42));
