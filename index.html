@@ -1573,6 +1573,7 @@ async function openReaderBook(id){
   setReaderHeader(doc,doc.title,doc.author);
   const overlay=document.getElementById('readerOverlay');
   overlay.classList.add('open');overlay.classList.remove('pdf-mode','epub-mode','chrome-hidden');document.body.classList.add('reader-open');
+  try{if(overlay.requestFullscreen&&!document.fullscreenElement){const fullscreenRequest=overlay.requestFullscreen({navigationUI:'hide'});if(fullscreenRequest?.catch)fullscreenRequest.catch(e=>console.info('Plein écran non disponible',e))}}catch(e){console.info('Plein écran non disponible',e)}
   readerShowLoading('Ouverture du livre…');
   document.getElementById('readerNote').value=doc.reading_state?.note||'';
   setReaderTheme(readerTheme,false);setReaderBrightness(readerBrightness,false);readerUpdateBookmarkUI();
@@ -1638,6 +1639,7 @@ async function closeReader(){
   const stage=document.getElementById('readerStage');if(stage)stage.classList.remove('is-turning');
   const sheet=document.querySelector('.reader-turn-sheet');if(sheet)sheet.remove();
   renderReaderLibrary();
+  try{if(document.fullscreenElement&&document.exitFullscreen){const exitRequest=document.exitFullscreen();if(exitRequest?.catch)exitRequest.catch(e=>console.info('Sortie du plein écran',e))}}catch(e){console.info('Sortie du plein écran',e)}
 }
 function readerHandleKey(event){
   const overlay=document.getElementById('readerOverlay');if(!overlay?.classList.contains('open'))return;
