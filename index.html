@@ -1504,6 +1504,35 @@ function readerMemoryAddCharacter(){
   st.memoryCharacters.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),name,role,relation,page,photo,createdAt:new Date().toISOString()});
   scheduleReaderSave();readerToast(name+' ajouté à ta mémoire.');readerShowMemory();
 }
+function readerMemoryEditCharacter(id){
+  if(!readerCurrent)return;
+  const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
+  const item=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).find(x=>String(x.id)===String(id));
+  const row=document.getElementById('readerMemoryEntry-'+id);
+  if(!item||!row)return;
+  if(row.querySelector('.reader-memory-editor'))return;
+  const editor=document.createElement('div');editor.className='reader-memory-editor';editor.style.cssText='clear:both;display:grid;gap:7px;margin-top:12px';
+  const field=(labelText,value,multiline=false)=>{
+    const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;editor.appendChild(label);
+    const input=document.createElement(multiline?'textarea':'input');input.className='reader-memory-field';input.value=value||'';input.maxLength=160;editor.appendChild(input);return input;
+  };
+  const name=field('Nom',item.name),role=field('Rôle ou description',item.role),relation=field('Relations',item.relation);
+  const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Ajouter ou remplacer la photo';editor.appendChild(photoLabel);
+  const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.className='reader-memory-field';editor.appendChild(photoInput);
+  const preview=document.createElement('img');preview.alt='Aperçu du portrait';preview.style.cssText='width:76px;height:96px;object-fit:cover;border-radius:10px;margin:2px 0 8px';preview.hidden=!item.photo;if(item.photo)preview.src=item.photo;editor.appendChild(preview);
+  photoInput.onchange=async()=>{const file=photoInput.files?.[0];if(!file)return;const data=await readerMemoryReadPhoto(file);if(data){photoInput.dataset.compressedPhoto=data;preview.src=data;preview.hidden=false}};
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  const save=document.createElement('button');save.type='button';save.className='reader-memory-save';save.textContent='Enregistrer';save.onclick=()=>{
+    const updatedName=name.value.trim();if(!updatedName){readerToast('Le nom du personnage est obligatoire.');return}
+    item.name=updatedName;item.role=role.value.trim();item.relation=relation.value.trim();
+    if(photoInput.dataset.compressedPhoto)item.photo=photoInput.dataset.compressedPhoto;
+    scheduleReaderSave();readerToast('Fiche de '+item.name+' mise à jour.');readerShowMemory();
+  };
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='reader-memory-save';cancel.textContent='Annuler';cancel.style.cssText='background:transparent;color:var(--r-ink);border:1px solid var(--r-line)';cancel.onclick=()=>editor.remove();
+  actions.append(save,cancel);editor.appendChild(actions);
+  if(item.photo){const clear=document.createElement('button');clear.type='button';clear.className='reader-memory-save';clear.textContent='Retirer la photo';clear.style.cssText='background:transparent;color:var(--r-ink);border:1px solid var(--r-line)';clear.onclick=()=>{delete item.photo;scheduleReaderSave();readerToast('Photo retirée.');readerShowMemory()};editor.appendChild(clear)}
+  row.appendChild(editor);
+}
 function readerMemoryDeleteCharacter(id){
   if(!readerCurrent)return;
   const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
@@ -1515,7 +1544,7 @@ function readerShowMemory(reminder=false){
   const st=readerCurrent?.reading_state||{},page=readerMemoryCurrentPage();
   const summary=String(st.memorySummary||''),summaryPage=Number(st.memorySummaryPage)||0;
   const intro=document.createElement('div');intro.className='reader-memory-intro';
-  intro.textContent=reminder?'Heureux de te retrouver ! Voici ton dernier rappel personnel, limité à ce que tu avais consigné.':'Ta mémoire reste privée et attachée à ce livre. Chaque élément est daté de la page où tu l’as découvert ; les éléments situés après ta page actuelle restent masqués.';
+  intro.textContent=reminder?'Heureux de te retrouver ! Voici ton dernier rappel personnel, limité à ce que tu avais consigné.':'Ta mémoire reste privée et attachée à ce livre. Tous les personnages que tu as enregistrés restent visibles, même lorsque tu changes de page.';
   panel.appendChild(intro);
   const title=document.createElement('h3');title.textContent='Rappel d’intrigue';title.style.cssText='font:600 15px Playfair Display,serif;margin:17px 0 6px;color:var(--r-ink)';panel.appendChild(title);
   if(summary&&(!page||!summaryPage||summaryPage<=page)){
@@ -1527,16 +1556,17 @@ function readerShowMemory(reminder=false){
   const area=document.createElement('textarea');area.id='readerMemorySummary';area.className='reader-memory-field';area.rows=5;area.maxLength=5000;area.placeholder='Les derniers événements, les lieux importants, les questions en suspens…';area.value=summary;panel.appendChild(area);
   const save=document.createElement('button');save.type='button';save.className='reader-memory-save';save.textContent='Enregistrer le rappel à la page '+(page||'…');save.onclick=readerMemorySaveSummary;panel.appendChild(save);
   const heading=document.createElement('h3');heading.textContent='Personnages rencontrés';heading.style.cssText='font:600 15px Playfair Display,serif;margin:21px 0 6px;color:var(--r-ink)';panel.appendChild(heading);
-  const characters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).filter(item=>!page||Number(item.page||1)<=page).sort((a,b)=>Number(a.page||0)-Number(b.page||0));
+  const characters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).slice().sort((a,b)=>Number(a.page||0)-Number(b.page||0));
   if(characters.length){
     characters.forEach(item=>{
-      const row=document.createElement('div');row.className='reader-memory-entry';
+      const row=document.createElement('div');row.className='reader-memory-entry';row.id='readerMemoryEntry-'+item.id;
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette fiche';remove.setAttribute('aria-label','Supprimer '+item.name);remove.onclick=()=>readerMemoryDeleteCharacter(item.id);row.appendChild(remove);
       if(item.photo){const photo=document.createElement('img');photo.src=item.photo;photo.alt='Portrait de '+(item.name||'personnage');photo.loading='lazy';photo.style.cssText='width:58px;height:72px;object-fit:cover;border-radius:9px;float:left;margin:0 12px 8px 0;border:1px solid var(--r-line)';row.appendChild(photo)}
       const name=document.createElement('strong');name.textContent=item.name||'Personnage';row.appendChild(name);
       if(item.role){const role=document.createElement('p');role.textContent=item.role;row.appendChild(role)}
       if(item.relation){const relation=document.createElement('p');relation.textContent='Liens : '+item.relation;row.appendChild(relation)}
-      const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');row.appendChild(meta);panel.appendChild(row);
+      const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');row.appendChild(meta);
+      const edit=document.createElement('button');edit.type='button';edit.className='reader-memory-save';edit.textContent='Modifier';edit.style.cssText='margin:8px 0 2px;padding:7px 12px';edit.onclick=()=>readerMemoryEditCharacter(item.id);row.appendChild(edit);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun personnage consigné pour les pages déjà lues.');
   const formTitle=document.createElement('h3');formTitle.textContent='Ajouter un personnage';formTitle.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 6px;color:var(--r-ink)';panel.appendChild(formTitle);
