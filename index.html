@@ -1386,6 +1386,16 @@ function readerApplyHighlightColor(cfi,colorId){
     scheduleReaderSave();
   }catch(e){console.warn('Changement de couleur du surlignage',e)}
 }
+function readerRemoveNotebookHighlight(cfi){
+  if(!readerCurrent||!cfi)return;
+  const state=readerCurrent.reading_state||(readerCurrent.reading_state={});
+  try{readerRendition?.annotations.remove(cfi,'highlight')}catch(e){console.warn('Suppression du surlignage',e)}
+  state.highlights=(Array.isArray(state.highlights)?state.highlights:[]).filter(item=>item!==cfi);
+  if(state.highlightColors)delete state.highlightColors[cfi];
+  scheduleReaderSave();
+  readerToast('Annotation supprimée du carnet.');
+  readerShowNotebook();
+}
 function readerShowNotebook(){
   const panel=readerExtraStart('Mon carnet de lecture');if(!panel)return;
   const state=readerCurrent?.reading_state||{};
@@ -1404,15 +1414,15 @@ function readerShowNotebook(){
   addSection('Mes passages annotés');
   if(highlights.length){
     highlights.slice().reverse().forEach((cfi,index)=>{
-      const row=document.createElement('div');row.className='reader-extra-row';row.style.cssText='align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--r-line)';
+      const selectedColor=readerHighlightColors().find(item=>item.id===(state.highlightColors?.[cfi]||'yellow'))||readerHighlightColors()[0];
+      const row=document.createElement('div');row.className='reader-extra-row';row.style.cssText='align-items:flex-start;padding:10px 0 10px 11px;border-bottom:1px solid var(--r-line);border-left:4px solid '+selectedColor.value+';gap:8px';
       const details=document.createElement('div');details.style.cssText='flex:1;min-width:0';
       const label=document.createElement('span');let excerpt='';
       try{excerpt=readerRendition?.getRange(cfi)?.toString?.()||''}catch(e){}
       label.textContent=excerpt.replace(/\\s+/g,' ').trim()||('Passage surligné '+(highlights.length-index));
       label.style.cssText='display:block;font:13px/1.5 Georgia,serif;color:var(--r-ink)';
       details.appendChild(label);addPage(details,cfi);
-      const colorLabel=document.createElement('small');const selectedColor=readerHighlightColors().find(item=>item.id===(state.highlightColors?.[cfi]||'yellow'))||readerHighlightColors()[0];colorLabel.textContent='Couleur : '+selectedColor.label;colorLabel.style.cssText='display:block;margin-top:7px;color:var(--r-muted);font-size:10px';details.appendChild(colorLabel);
-      const palette=document.createElement('div');palette.style.cssText='display:flex;gap:8px;align-items:center;margin-top:5px';
+      const palette=document.createElement('div');palette.style.cssText='display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap';
       const currentColor=state.highlightColors?.[cfi]||'yellow';
       readerHighlightColors().forEach(color=>{
         const swatch=document.createElement('button');swatch.type='button';swatch.title=color.label;swatch.setAttribute('aria-label','Couleur '+color.label);
@@ -1422,7 +1432,8 @@ function readerShowNotebook(){
       });
       details.appendChild(palette);
       const go=document.createElement('button');go.textContent='Voir';go.onclick=()=>{readerRendition?.display(cfi);panel.hidden=true;readerScheduleChromeHide()};
-      row.append(details,go);panel.appendChild(row);
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette annotation';remove.setAttribute('aria-label','Supprimer cette annotation');remove.style.cssText='width:28px;height:28px;flex:0 0 28px;border:1px solid var(--r-line);border-radius:50%;background:var(--r-soft);color:var(--r-muted);font-size:19px;line-height:1;cursor:pointer';remove.onclick=()=>readerRemoveNotebookHighlight(cfi);
+      row.append(details,go,remove);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun passage surligné pour le moment.');
   addSection('Mes signets');
