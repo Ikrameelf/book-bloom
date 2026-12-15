@@ -1436,7 +1436,7 @@ function readerRemoveHighlight(cfi){
   state.highlights=(state.highlights||[]).filter(x=>x!==cfi);
   readerSelectedCfi='';readerUpdateBookmarkUI();scheduleReaderSave();readerShowHighlights();readerToast('Surlignage supprimé.');
 }
-function readerHighlightStyle(){return {fill:'rgba(244,205,92,.52)','fill-opacity':'0.5','mix-blend-mode':'multiply'}}
+function readerHighlightStyle(cfi){const id=readerCurrent?.reading_state?.highlightColors?.[cfi]||'yellow';const color=readerHighlightColors().find(item=>item.id===id)||readerHighlightColors()[0];return {fill:color.value,'fill-opacity':'0.52','mix-blend-mode':'multiply'}}
 function highlightReaderSelection(){
   if(!readerRendition||!readerSelectedCfi||!readerCurrent){toast('Sélectionne un passage dans un EPUB.');return}
   const state=readerCurrent.reading_state||(readerCurrent.reading_state={});
@@ -1636,7 +1636,7 @@ async function openReaderEpub(doc,buffer){
     window.addEventListener('resize',window.__bbReaderResize);
   }
   readerShowLoading('');
-  (doc.reading_state?.highlights||[]).forEach(cfi=>{try{readerRendition.annotations.highlight(cfi,{},(event,cfiRange,contents)=>readerOpenSavedHighlight(cfiRange||cfi,contents),'book-bloom-highlight',readerHighlightStyle())}catch(e){console.warn('Surlignage enregistré',e)}});
+  (doc.reading_state?.highlights||[]).forEach(cfi=>{try{readerRendition.annotations.highlight(cfi,{},(event,cfiRange,contents)=>readerOpenSavedHighlight(cfiRange||cfi,contents),'book-bloom-highlight',readerHighlightStyle(cfi))}catch(e){console.warn('Surlignage enregistré',e)}});
   readerLocationsTotal=readerLocationCount();
   if(readerRendition.currentLocation())readerUpdatePositionFromLocation(readerRendition.currentLocation());
   readerBook.ready.then(()=>readerBook.locations.generate(1600)).then(()=>{
