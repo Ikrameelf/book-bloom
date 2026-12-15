@@ -403,7 +403,8 @@ body.reader-open{overflow:hidden}
 .reader-stage{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--r-bg);padding:0}
 #readerEpub{position:absolute;top:52px;bottom:50px;left:50%;transform:translateX(-50%);width:min(820px,100%);height:auto;background:transparent}
 #readerEpub iframe{background:transparent!important;border:0}
-#readerPdf{display:none;max-width:calc(100% - 34px);max-height:calc(100% - 108px);background:#fff;box-shadow:0 10px 38px #0003,0 0 0 1px #00000010}
+#readerPdf{display:none;max-width:calc(100% - 34px);max-height:calc(100% - 108px);background:#fff;box-shadow:0 10px 38px #0003,0 0 0 1px #00000010;touch-action:pan-y}
+.reader-overlay[data-theme="dark"].pdf-mode #readerPdf{filter:invert(.88) hue-rotate(180deg) brightness(.92)}
 .reader-overlay.pdf-mode #readerPdf{display:block}
 .reader-overlay.pdf-mode #readerEpub{display:none}
 .reader-overlay.epub-mode #readerPdf{display:none}
@@ -864,7 +865,7 @@ function readerStyleCSS(){
   const width=widths[readerMargins]||widths.normal;
   const align=readerJustify?'justify':'left';
   return [
-    'html{background:'+c.bg+'!important;color:'+c.fg+'!important}',
+    'html{background:'+c.bg+'!important;color:'+c.fg+'!important;touch-action:pan-y}',
     'body{background:'+c.bg+'!important;color:'+c.fg+'!important;font-family:'+fam+'!important;font-size:'+size+'%!important;line-height:'+lh+'!important;max-width:'+width+'!important;margin:0 auto!important;padding:0 clamp(4px,1.4vw,16px)!important;text-align:'+align+'!important;hyphens:auto!important;-webkit-hyphens:auto!important;overflow-wrap:break-word!important}',
     'body,body *{font-family:'+fam+'!important;color:'+c.fg+'!important;line-height:'+lh+'!important}',
     'body p,body div,body span,body li,body dd,body dt,body blockquote,body td,body th,body a,body em,body strong,body b,body i,body u,body font{font-size:inherit!important}',
@@ -1189,12 +1190,13 @@ function readerBindPdfGestures(){
     const rect=stage.getBoundingClientRect(),ratio=(event.clientX-rect.left)/Math.max(1,rect.width);
     if(ratio<.2)readerPrev();else if(ratio>.8)readerNext();else toggleReaderChrome();
   });
-  stage.addEventListener('pointerdown',event=>{if(event.button!==0)return;startX=event.clientX;startY=event.clientY;startTime=Date.now()});
-  stage.addEventListener('pointerup',event=>{
-    if(!startTime)return;const dx=event.clientX-startX,dy=event.clientY-startY,dt=Date.now()-startTime;startTime=0;
-    if(dt>700||Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.4)return;
-    readerLastGesture=Date.now();if(dx<0)readerNext();else readerPrev();
-  });
+  const begin=(x,y)=>{startX=x;startY=y;startTime=Date.now()};
+  const finish=(x,y)=>{if(!startTime)return;const dx=x-startX,dy=y-startY,dt=Date.now()-startTime;startTime=0;if(dt>1100||Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.25)return;readerLastGesture=Date.now();if(dx<0)readerNext();else readerPrev()};
+  stage.style.touchAction='pan-y';
+  stage.addEventListener('touchstart',event=>{const t=event.changedTouches?.[0];if(t)begin(t.clientX,t.clientY)},{passive:true});
+  stage.addEventListener('touchend',event=>{const t=event.changedTouches?.[0];if(t)finish(t.clientX,t.clientY)},{passive:true});
+  stage.addEventListener('pointerdown',event=>{if(event.button!==0)return;begin(event.clientX,event.clientY)});
+  stage.addEventListener('pointerup',event=>finish(event.clientX,event.clientY));
 }
 function readerBookmarkList(){
   if(!readerCurrent)return[];
