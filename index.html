@@ -729,7 +729,7 @@ body.reader-open{overflow:hidden}
 </div>
 <div class="reader-sheet-row"><span>Luminosité</span><input id="readerBrightness" type="range" min="30" max="100" value="100" step="1" oninput="setReaderBrightness(this.value)" aria-label="Luminosité de l'écran"></div>
 <div class="reader-sheet-row" data-typography="1"><span>Taille du texte</span><div class="reader-stepper"><button onclick="changeReaderFont(-1)" aria-label="Réduire le texte">A−</button><strong id="readerFontValue">100 %</strong><button onclick="changeReaderFont(1)" aria-label="Agrandir le texte">A+</button></div></div>
-<div class="reader-sheet-row" data-typography="1"><span>Police</span><select id="readerFont" onchange="setReaderTypography()" aria-label="Police de lecture"><option value="Georgia">Littéraire</option><option value="Palatino">Palatino</option><option value="Garamond">Garamond</option><option value="Verdana">Sans confort</option></select></div>
+<div class="reader-sheet-row" data-typography="1"><span>Police</span><select id="readerFont" onchange="setReaderTypography()" aria-label="Police de lecture"><option value="Kindle">Kindle</option><option value="Georgia">Littéraire</option><option value="Palatino">Palatino</option><option value="Garamond">Garamond</option><option value="Verdana">Sans confort</option></select></div>
 <div class="reader-sheet-row" data-typography="1"><span>Interligne</span><div class="reader-chips" id="readerSpacingChips"><button class="reader-chip" data-value="1.5" onclick="setReaderSpacing('1.5')">Serré</button><button class="reader-chip active" data-value="1.7" onclick="setReaderSpacing('1.7')">Normal</button><button class="reader-chip" data-value="1.95" onclick="setReaderSpacing('1.95')">Aéré</button></div></div>
 <div class="reader-sheet-row" data-typography="1"><span>Marges</span><select id="readerMargins" onchange="setReaderTypography()" aria-label="Marges de lecture"><option value="wide">Larges</option><option value="normal" selected>Confort</option><option value="narrow">Étroites</option></select></div>
 <div class="reader-sheet-row" data-typography="1"><span>Texte justifié</span><button id="readerJustifyBtn" class="reader-toggle active" onclick="toggleReaderJustify()" aria-pressed="true">Oui</button></div>
@@ -808,16 +808,16 @@ function deleteTreasureMap(id){if(!confirm('Supprimer cette carte au trésor ? L
 
 let readerDocs=[], readerCurrent=null, readerBook=null, readerRendition=null, readerPdfDoc=null, readerPdfPage=1, readerPdfScale=1.25, readerSaveTimer=null, readerFontSize=100;
 let readerProgressPercent=0, readerSelectedText='', readerSelectedCfi='', readerLocationsTotal=0, readerCurrentCfi='', readerCurrentHref='', readerToc=[], readerChromeTimer=null, readerLastGesture=0, readerLastTurn=0, readerTurnTimer=null, readerResizeTimer=null, readerLayoutTimer=null, readerSelectionKey='';
-let readerTheme='light', readerBrightness=100, readerFontFamily='Georgia', readerLineSpacing='1.7', readerMargins='normal', readerJustify=true;
+let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.5', readerMargins='narrow', readerJustify=true;
 
 function readerThemeColors(theme){
   if(theme==='sepia')return {bg:'#f4ead6',fg:'#463a2b',muted:'#8a7861',accent:'#7a5b36',sel:'#e6d3b2'};
   if(theme==='dark')return {bg:'#1d1d1d',fg:'#dcd7cd',muted:'#99938a',accent:'#a8b49c',sel:'#4a4a3f'};
   return {bg:'#fbf8f0',fg:'#2d2a25',muted:'#8b8478',accent:'#3d5d4a',sel:'#e3ebdb'};
 }
-function readerFontStack(){return {Georgia:"Georgia,'Iowan Old Style','Palatino Linotype',serif",Palatino:"'Palatino Linotype',Palatino,Georgia,serif",Garamond:"Garamond,'Book Antiqua','Times New Roman',serif",Verdana:"Verdana,Geneva,sans-serif"}[readerFontFamily]||"Georgia,serif"}
+function readerFontStack(){return {Kindle:"Literata,Georgia,'Iowan Old Style',serif",Georgia:"Georgia,'Iowan Old Style','Palatino Linotype',serif",Palatino:"'Palatino Linotype',Palatino,Georgia,serif",Garamond:"Garamond,'Book Antiqua','Times New Roman',serif",Verdana:"Verdana,Geneva,sans-serif"}[readerFontFamily]||"Georgia,serif"}
 function readerNormalizeSpacing(value){const v=String(value||'1.7');if(v==='1.45')return'1.5';if(v==='1.65')return'1.7';if(v==='1.9'||v==='2.1')return'1.95';return ['1.5','1.7','1.95'].includes(v)?v:'1.7'}
-function readerNormalizeFamily(value){return {Georgia:'Georgia',Arial:'Verdana',Verdana:'Verdana',serif:'Georgia','sans-serif':'Verdana',Palatino:'Palatino',Garamond:'Garamond'}[value]||'Georgia'}
+function readerNormalizeFamily(value){return {Kindle:'Kindle',Georgia:'Georgia',Arial:'Verdana',Verdana:'Verdana',serif:'Georgia','sans-serif':'Verdana',Palatino:'Palatino',Garamond:'Garamond'}[value]||'Kindle'}
 function readerDocPercent(doc){
   const st=doc?.reading_state||{};let p=Number(st.percent);
   if(!Number.isFinite(p)){const m=String(st.progressLabel||'').match(/(\d+)\s*%/);p=m?Number(m[1]):0}
@@ -878,13 +878,14 @@ function readerStyleCSS(){
   const width=widths[readerMargins]||widths.normal;
   const align=readerJustify?'justify':'left';
   return [
+    '@import url(https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap)',
     'html{background:'+c.bg+'!important;color:'+c.fg+'!important;touch-action:pan-y}',
     'body{background:'+c.bg+'!important;color:'+c.fg+'!important;font-family:'+fam+'!important;font-size:'+size+'%!important;line-height:'+lh+'!important;max-width:'+width+'!important;margin:0 auto!important;padding:0 clamp(4px,1.4vw,16px)!important;text-align:'+align+'!important;hyphens:auto!important;-webkit-hyphens:auto!important;overflow-wrap:break-word!important}',
     'body,body *{font-family:'+fam+'!important;color:'+c.fg+'!important;line-height:'+lh+'!important}',
     'body p,body div,body span,body li,body dd,body dt,body blockquote,body td,body th,body a,body em,body strong,body b,body i,body u,body font{font-size:inherit!important}',
     'body p,body li,body dd,body dt,body blockquote,body td,body th{text-align:'+align+'!important;text-indent:0!important;margin:0 0 .85em!important}',
     'body div{text-align:inherit!important}',
-    'body h1,body h2,body h3,body h4,body h5,body h6{font-size:1.34em!important;line-height:1.3!important;margin:1em 0 .5em!important;text-align:left!important;text-indent:0!important;font-weight:600!important}',
+    'body h1,body h2,body h3,body h4,body h5,body h6{font-size:1.34em!important;line-height:1.3!important;margin:1em 0 .5em!important;text-align:center!important;text-indent:0!important;font-weight:600!important}',
     'body h2{font-size:1.2em!important}body h3{font-size:1.1em!important}body h4,body h5,body h6{font-size:1em!important}',
     'body small{font-size:.85em!important}body sup,body sub{font-size:.7em!important;line-height:0!important}',
     'body blockquote{color:'+c.muted+'!important;border-left:2px solid '+c.sel+'!important;padding-left:1em!important;margin-left:0!important}',
@@ -955,11 +956,11 @@ function readerSetControls(){
 function readerApplyState(doc){
   const st=doc?.reading_state||{};
   readerFontSize=Math.max(70,Math.min(200,Number(st.fontSize)||100));
-  readerTheme=['light','sepia','dark'].includes(st.theme)?st.theme:'light';
+  readerTheme=['light','sepia','dark'].includes(st.theme)?st.theme:'dark';
   readerBrightness=Math.max(30,Math.min(100,Number(st.brightness)||100));
-  readerFontFamily=readerNormalizeFamily(st.fontFamily||'Georgia');
-  readerLineSpacing=readerNormalizeSpacing(st.lineSpacing||'1.7');
-  readerMargins=['wide','normal','narrow'].includes(st.margins)?st.margins:'normal';
+  readerFontFamily=readerNormalizeFamily(st.fontFamily||'Kindle');
+  readerLineSpacing=readerNormalizeSpacing(st.lineSpacing||'1.5');
+  readerMargins=['wide','normal','narrow'].includes(st.margins)?st.margins:'narrow';
   readerJustify=st.justify!==false;
   readerSetControls();
 }
