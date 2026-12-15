@@ -379,8 +379,15 @@ body.reader-open{overflow:hidden}
   background:linear-gradient(var(--r-bg) 70%,transparent);backdrop-filter:blur(8px);
   transition:transform .28s ease,opacity .28s ease
 }
-.reader-overlay.chrome-hidden .reader-topbar{transform:translateY(-110%);opacity:0;pointer-events:none}
-.reader-overlay.chrome-hidden .reader-topbar:focus-within{transform:none;opacity:1;pointer-events:auto}
+.reader-heading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 150px);max-width:620px;align-items:center;text-align:center;z-index:2;cursor:pointer}
+.reader-heading strong,.reader-heading small{text-align:center;width:100%}
+.reader-overlay.chrome-hidden .reader-topbar{transform:none;opacity:1;pointer-events:auto;background:linear-gradient(var(--r-bg) 5%,transparent);backdrop-filter:none}
+.reader-overlay.chrome-hidden .reader-topbar>.reader-iconbtn:first-child,.reader-overlay.chrome-hidden .reader-actions{opacity:0;pointer-events:none}
+.reader-overlay.chrome-hidden .reader-heading{width:calc(100% - 32px);max-width:760px}
+.reader-overlay.chrome-hidden .reader-footer{opacity:0;visibility:hidden;pointer-events:none}
+.reader-overlay.chrome-hidden #readerEpub{top:8px;bottom:8px}
+.reader-overlay.chrome-hidden #readerPdf{max-height:calc(100% - 24px)}
+.reader-overlay:not(.chrome-hidden) .reader-heading{width:calc(100% - 150px)}
 .reader-iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:19px;color:var(--r-ink);background:transparent;border:0;flex:0 0 auto}
 .reader-iconbtn:hover{background:var(--r-soft)}
 .reader-iconbtn.active{color:var(--r-accent)}
@@ -497,7 +504,9 @@ body.reader-open{overflow:hidden}
 .reader-toc-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;padding:10px 12px;margin:3px 0;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--r-ink);font-size:13px;line-height:1.35;transition:background .18s,border-color .18s}
 .reader-toc-item:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--r-line)}
 .reader-toc-item:hover{background:var(--r-bg)}
-.reader-toc-item.active{font-weight:600;color:var(--r-accent);background:var(--r-soft);border-color:var(--r-line)}
+.reader-toc-item>span{font-weight:700;color:var(--r-ink)}
+.reader-toc-item.active{font-weight:700;color:var(--r-accent);background:var(--r-soft);border-color:var(--r-line)}
+.reader-toc-item.active>span{font-weight:800;color:var(--r-accent)}
 .reader-toc-item.active:before{width:7px;height:7px;flex-basis:7px;background:var(--r-accent)}
 .reader-toc-item small{margin-left:auto;display:block;font-size:9px;color:var(--r-muted);font-weight:500;white-space:nowrap}
 .reader-extra-panel[hidden]{display:none}
@@ -685,7 +694,7 @@ body.reader-open{overflow:hidden}
 <div class="reader-overlay" id="readerOverlay" data-theme="light" role="dialog" aria-modal="true" aria-label="Liseuse Book Bloom">
 <div class="reader-topbar" id="readerTopbar">
 <button class="reader-iconbtn" onclick="closeReader()" aria-label="Retour à la bibliothèque" title="Retour"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></button>
-<div class="reader-heading"><strong id="readerTitle">Lecture</strong><small id="readerByline"></small></div>
+<div class="reader-heading" onclick="toggleReaderChrome()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReaderChrome()}" aria-label="Afficher ou masquer les commandes de lecture"><strong id="readerTitle">Lecture</strong><small id="readerByline"></small></div>
 <div class="reader-actions">
 <button class="reader-iconbtn" id="readerBookmarkBtn" onclick="toggleReaderBookmark()" aria-label="Ajouter ou retirer un signet" title="Signet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.8L6 21Z"/></svg></button>
 <button class="reader-iconbtn aa" onclick="toggleReaderSettings()" aria-label="Réglages d'affichage" title="Affichage (Aa)">Aa</button>
@@ -1426,10 +1435,8 @@ async function readerLookup(mode){
   try{
     if(mode==='definition'){
       if(word.length>60)throw Error('Choisis un mot plus court.');
-      const isFrench=/[àâçéèêëîïôùûüÿœæ]/i.test(word)||/^(le|la|les|un|une|des|du|de|et|est|dans|pour|avec|qui|que|pas|sur|son|sa|ses|au|aux|ce|cette|ces|je|tu|il|elle|nous|vous|ils|elles|mon|ma|mes|ton|ta|tes|bonjour|bonsoir|merci|oui|non|livre|livres|page|pages|temps|monde|soir|matin|rien|être|avoir|faire|dire|voir|savoir|pouvoir|vouloir|devoir)$/i.test(word);
-      const languages=isFrench?['fr','en']:['en','fr'];
       let entries=[],usedLanguage='';
-      for(const lang of languages){
+      for(const lang of ['fr','en']){
         try{
           const response=await fetch('https://'+lang+'.wiktionary.org/api/rest_v1/page/definition/'+encodeURIComponent(word),{headers:{Accept:'application/json'}});
           if(!response.ok)continue;
@@ -1442,7 +1449,7 @@ async function readerLookup(mode){
           if(entries.length){usedLanguage=lang;break}
         }catch(e){console.warn('Wiktionary '+lang,e)}
       }
-      if(!entries.length&&!isFrench){
+      if(!entries.length){
         try{
           const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word));
           if(response.ok){
@@ -1456,8 +1463,20 @@ async function readerLookup(mode){
         }catch(e){console.warn('English dictionary fallback',e)}
       }
       if(!entries.length)throw Error('Aucune définition trouvée. Vérifie le mot sélectionné ou essaie une autre forme du mot.');
+      if(usedLanguage==='en'){
+        for(const entry of entries.slice(0,6)){
+          try{
+            const response=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(entry.meaning)+'&langpair=en|fr');
+            if(response.ok){const data=await response.json();if(data.responseStatus===200&&data.responseData?.translatedText)entry.meaning=cleanDictionaryText(data.responseData.translatedText)}
+            if(entry.example){
+              const exResponse=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(entry.example)+'&langpair=en|fr');
+              if(exResponse.ok){const exData=await exResponse.json();if(exData.responseStatus===200&&exData.responseData?.translatedText)entry.example=cleanDictionaryText(exData.responseData.translatedText)}
+            }
+          }catch(e){console.warn('Traduction de définition en français',e)}
+        }
+      }
       out.innerHTML='';out.appendChild(heading);
-      const intro=document.createElement('p');intro.className='reader-dict-source';intro.textContent='Définitions · '+(usedLanguage==='fr'?'Français':'English');out.appendChild(intro);
+      const intro=document.createElement('p');intro.className='reader-dict-source';intro.textContent='Définitions en français';out.appendChild(intro);
       entries.slice(0,6).forEach((entry,index)=>{
         const card=document.createElement('div');card.className='reader-dict-entry';
         const part=document.createElement('small');part.textContent=(index+1)+'. '+entry.part;
@@ -1465,7 +1484,7 @@ async function readerLookup(mode){
         if(entry.example){const ex=document.createElement('em');ex.textContent='Ex. « '+entry.example+' »';card.appendChild(ex)}
         out.appendChild(card);
       });
-      const link=document.createElement('a');link.href='https://'+(usedLanguage||'fr')+'.wiktionary.org/wiki/'+encodeURIComponent(word);link.target='_blank';link.rel='noopener';link.textContent='Voir la fiche complète ↗';out.appendChild(link);
+      const link=document.createElement('a');link.href='https://fr.wiktionary.org/wiki/'+encodeURIComponent(word);link.target='_blank';link.rel='noopener';link.textContent='Voir la fiche complète en français ↗';out.appendChild(link);
     }else{
       const isFrench=/[àâçéèêëîïôùûüÿœæ]/i.test(selected)||/^(le|la|les|un|une|des|du|de|et|est|dans|pour|avec|qui|que|pas|sur|je|tu|il|elle|nous|vous|ils|elles|bonjour|bonsoir|merci|oui|non|livre|page|temps|monde|soir|rien)$/i.test(selected);
       const pair=isFrench?'fr|en':'en|fr';
