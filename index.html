@@ -892,6 +892,8 @@ function readerStyleCSS(){
     'body div{text-align:inherit!important}',
     'body h1,body h2,body h3,body h4,body h5,body h6{font-family:Literata,Georgia,serif!important;font-size:1.58em!important;line-height:1.22!important;letter-spacing:.025em!important;margin:2.1em 0 1em!important;text-align:center!important;text-indent:0!important;font-weight:600!important;max-width:100%!important}',
     'body h1{font-size:1.78em!important;margin-top:2.35em!important;margin-bottom:1.15em!important}body h2{font-size:1.58em!important}body h3{font-size:1.4em!important}body h4,body h5,body h6{font-size:1.22em!important}',
+    'body .bb-chapter-heading,body .bb-chapter-heading *{font-family:Literata,Georgia,serif!important;font-size:1.9em!important;font-weight:600!important;line-height:1.22!important;letter-spacing:.035em!important;text-align:center!important;text-indent:0!important}',
+    'body .bb-chapter-heading{display:block!important;width:100%!important;max-width:100%!important;margin:2.2em auto 1.2em!important}',
     'body small{font-size:.85em!important}body sup,body sub{font-size:.7em!important;line-height:0!important}',
     'body blockquote{color:'+c.muted+'!important;border-left:2px solid '+c.sel+'!important;padding-left:1em!important;margin-left:0!important}',
     'body a,body a *{color:'+c.accent+'!important}',
@@ -930,23 +932,28 @@ function readerNormalizeContent(contents){
       if(el.closest?.('svg'))return;
       el.style.setProperty('font-family',fam,'important');
     });
-    const chapterPattern=/^(?:(?:chapitre|chapter)\\s+(?:(?:premier|première|premiere|first|one|\\d+|[ivxlcdm]+)\\b.*)|(?:première|premiere|deuxième|troisième|quatrième|dernière|first|second|third)\\s+partie\\b.*|partie\\s+(?:\\d+|[ivxlcdm]+)\\b.*|(?:prologue|épilogue|epilogue|avant[- ]propos|introduction|conclusion|postface))$/i;
-    doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,div').forEach(el=>{
-      if(el.closest?.('svg,table,blockquote,li,header,footer'))return;
+    const chapterPattern=/^(?:(?:chapitre|chapter)\\b.{0,75}|(?:première|premiere|deuxième|troisième|quatrième|dernière|first|second|third)\\s+partie\\b.{0,55}|partie\\s+(?:\\d+|[ivxlcdm]+)\\b.{0,55}|(?:prologue|épilogue|epilogue|avant[- ]propos|introduction|conclusion|postface|interlude|dédicace|dedicace))$/i;
+    const chapterNodes=doc.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,div');
+    chapterNodes.forEach(el=>{
+      if(el.closest?.('svg,table,blockquote,li,header,footer,nav'))return;
       const text=(el.textContent||'').replace(/\\s+/g,' ').trim();
-      if(!text||text.length>90||!chapterPattern.test(text))return;
-      if([...el.children].some(child=>/^(P|DIV|SECTION|ARTICLE|UL|OL|TABLE)$/i.test(child.tagName)))return;
+      if(!text||text.length>100||!chapterPattern.test(text))return;
+      const childBlocks=[...el.children].filter(child=>/^(P|DIV|SECTION|ARTICLE|UL|OL|TABLE)$/i.test(child.tagName));
+      if(childBlocks.length&&childBlocks.some(child=>chapterPattern.test((child.textContent||'').replace(/\\s+/g,' ').trim())))return;
       el.classList.add('bb-chapter-heading');
+      [el,...el.querySelectorAll('span,strong,b,em,i,a,font')].forEach(node=>{
+        node.style.setProperty('font-family','Literata, Georgia, serif','important');
+        node.style.setProperty('font-size','1.9em','important');
+        node.style.setProperty('font-weight','600','important');
+        node.style.setProperty('line-height','1.22','important');
+        node.style.setProperty('letter-spacing','.035em','important');
+        node.style.setProperty('text-align','center','important');
+      });
       el.style.setProperty('display','block','important');
-      el.style.setProperty('font-family','Literata, Georgia, serif','important');
-      el.style.setProperty('font-size','1.8em','important');
-      el.style.setProperty('font-weight','600','important');
-      el.style.setProperty('line-height','1.22','important');
-      el.style.setProperty('letter-spacing','.025em','important');
-      el.style.setProperty('text-align','center','important');
       el.style.setProperty('text-indent','0','important');
-      el.style.setProperty('margin','2.1em auto 1.15em','important');
+      el.style.setProperty('margin','2.2em auto 1.2em','important');
       el.style.setProperty('max-width','100%','important');
+      el.style.setProperty('width','100%','important');
     });
   }catch(e){console.warn('Normalisation du texte',e)}
 }
