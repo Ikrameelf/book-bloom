@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29483b"><meta name="description" content="Book Bloom — ton jardin littéraire personnel"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/book-bloom-icon.svg" type="image/svg+xml">
 <title>Book Bloom — carnet littéraire</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
@@ -487,7 +487,19 @@ body.reader-open{overflow:hidden}
 .reader-shortcuts kbd{font:10px 'DM Sans';border:1px solid var(--r-line);border-radius:4px;padding:1px 4px;background:var(--r-bg)}
 
 /* Panneau secondaire : sommaire, signets, notes, à propos */
-.reader-extra-panel{position:absolute;z-index:45;top:66px;right:12px;width:min(360px,calc(100% - 24px));margin:0;padding:12px;border:1px solid var(--r-line);border-radius:14px;background:var(--r-bg);box-shadow:0 12px 36px #0003;max-height:calc(100dvh - 92px);overflow:auto}
+.reader-extra-panel{position:absolute;z-index:45;top:0;right:0;bottom:0;width:min(410px,92vw);margin:0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));border:0;border-left:1px solid var(--r-line);border-radius:22px 0 0 22px;background:var(--r-paper);box-shadow:-18px 0 55px #0003;max-height:100dvh;overflow:auto;animation:readerTocIn .24s cubic-bezier(.2,.7,.2,1)}
+@keyframes readerTocIn{from{opacity:.5;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
+.reader-extra-head{position:sticky;top:-20px;z-index:2;padding:14px 0 15px;margin:0 -2px 12px;background:var(--r-paper);border-bottom:1px solid var(--r-line)}
+.reader-extra-head strong{font:600 19px/1.2 Playfair Display,serif;letter-spacing:0}
+.reader-extra-head button{border:1px solid var(--r-line);border-radius:999px;padding:8px 13px;color:var(--r-ink);background:var(--r-bg)}
+.reader-toc-search{width:100%;padding:12px 14px;margin:0 0 13px;border:1px solid var(--r-line);border-radius:13px;background:var(--r-bg);color:var(--r-ink);font:13px DM Sans;outline:none}
+.reader-toc-meta{display:flex;justify-content:space-between;gap:8px;margin:0 2px 10px;color:var(--r-muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.reader-toc-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;padding:10px 12px;margin:3px 0;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--r-ink);font-size:13px;line-height:1.35;transition:background .18s,border-color .18s}
+.reader-toc-item:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--r-line)}
+.reader-toc-item:hover{background:var(--r-bg)}
+.reader-toc-item.active{font-weight:600;color:var(--r-accent);background:var(--r-soft);border-color:var(--r-line)}
+.reader-toc-item.active:before{width:7px;height:7px;flex-basis:7px;background:var(--r-accent)}
+.reader-toc-item small{margin-left:auto;display:block;font-size:9px;color:var(--r-muted);font-weight:500;white-space:nowrap}
 .reader-extra-panel[hidden]{display:none}
 .reader-extra-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .reader-extra-head strong{font:600 12px 'DM Sans';letter-spacing:.02em}
@@ -1274,14 +1286,27 @@ function readerShowToc(){
   const list=readerFlattenToc(readerToc);
   if(!list.length){readerExtraEmpty(panel,'Ce fichier ne contient pas de sommaire exploitable.');return}
   const current=readerChapterName(readerCurrentHref);
-  list.forEach((item,index)=>{
-    const button=document.createElement('button');button.type='button';button.className='reader-toc-item'+(item.label===current?' active':'');
-    button.style.paddingLeft=(9+Math.min(item.depth,4)*12)+'px';
-    button.textContent=item.label||('Chapitre '+(index+1));
-    if(item.depth===0){const small=document.createElement('small');small.textContent='Chapitre';button.appendChild(small)}
-    button.onclick=()=>{if(readerRendition)readerRendition.display(item.href);const settings=document.getElementById('readerSettings');if(settings)settings.hidden=true};
-    panel.appendChild(button);
-  });
+  const meta=document.createElement('div');meta.className='reader-toc-meta';
+  const count=document.createElement('span');count.textContent=list.length+' repères de lecture';
+  const active=document.createElement('span');active.textContent='Lecture en cours';
+  meta.append(count,active);panel.appendChild(meta);
+  const search=document.createElement('input');search.type='search';search.className='reader-toc-search';search.placeholder='Rechercher un chapitre…';search.setAttribute('aria-label','Rechercher un chapitre');panel.appendChild(search);
+  const items=document.createElement('div');items.className='reader-toc-list';panel.appendChild(items);
+  const render=()=>{
+    const query=search.value.trim().toLocaleLowerCase('fr');
+    const filtered=list.filter(item=>String(item.label||'').toLocaleLowerCase('fr').includes(query));
+    items.innerHTML='';
+    if(!filtered.length){readerExtraEmpty(items,'Aucun chapitre ne correspond à ta recherche.');return}
+    filtered.forEach((item,index)=>{
+      const button=document.createElement('button');button.type='button';button.className='reader-toc-item'+(item.label===current?' active':'');
+      button.style.paddingLeft=(12+Math.min(item.depth,4)*15)+'px';
+      const label=document.createElement('span');label.textContent=item.label||('Chapitre '+(index+1));button.appendChild(label);
+      if(item.label===current){const small=document.createElement('small');small.textContent='En cours';button.appendChild(small)}
+      button.onclick=()=>{if(readerRendition)readerRendition.display(item.href);panel.hidden=true;readerScheduleChromeHide()};
+      items.appendChild(button);
+    });
+  };
+  search.addEventListener('input',render);render();
 }
 function readerShowNotes(){
   const panel=readerExtraStart('Ma note de lecture');if(!panel)return;
@@ -1853,6 +1878,7 @@ function dismissSuggestion(i){let b=bbSuggestions[i];if(b)bbDismissed.add((b.tit
 function addSuggestion(i){let b=bbSuggestions[i];if(!b)return;books.unshift({id:crypto.randomUUID(),title:b.title,author:(b.author_name||[]).join(', '),cover:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-M.jpg':'',pages:b.number_of_pages_median||0,genre:(b.subject||[]).slice(0,3).join(', '),status:'À lire',progress:0,added:new Date().toISOString()});persist();render();toast('Ajouté à ta bibliothèque ✿')}
 function exportData(){let blob=new Blob([JSON.stringify({books,goal,dark,treasure,exported:new Date().toISOString()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='book-bloom-sauvegarde.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')}
 function restoreData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data.books))throw Error();if(confirm('Remplacer la bibliothèque actuelle par cette sauvegarde ?')){books=data.books;goal=data.goal||30;if(data.treasure&&Array.isArray(data.treasure.maps))treasure=data.treasure;persist();render();toast('Sauvegarde restaurée')}}catch{toast('Fichier de sauvegarde invalide')}};r.readAsText(file)}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(e=>console.warn('Service worker non disponible',e)));}
 navmarkup();restoreLibraryPrefs();render();
 if(supabaseClient){supabaseClient.auth.getSession().then(async ({data})=>{if(data.session){currentUser=data.session.user;await loadCloud();}});supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser){currentUser=session.user;loadCloud();}});}
 </script>
