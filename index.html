@@ -125,6 +125,7 @@ main{margin:0!important;width:100%!important;max-width:none!important;padding:17
 /* Fiche livre — présentation éditoriale */
 .modal.detail-mode .modalhead h2{display:none}
 .modal.detail-mode .modalhead{margin-bottom:8px;padding:0 0 8px}
+.modal.detail-mode .modalhead::before{content:"📖";display:grid;place-items:center;margin-left:auto;margin-right:10px;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:linear-gradient(145deg,var(--rose2),var(--bg));border:1px solid var(--line);box-shadow:0 3px 9px #263b301c;font-size:18px;transform:rotate(-9deg)}
 .book-detail{display:grid;grid-template-columns:190px minmax(0,1fr);gap:25px;align-items:start}
 .book-detail-cover{position:relative;padding:12px;border-radius:22px;background:linear-gradient(145deg,var(--rose2),var(--bg));}
 .book-detail-cover .cover{width:100%;aspect-ratio:2/3;border-radius:13px;overflow:hidden;box-shadow:0 14px 28px #263b3028}
@@ -753,7 +754,7 @@ body.reader-open{overflow:hidden}
 <div id="readerExtraPanel" class="reader-extra-panel" hidden></div>
 <div class="reader-toast" id="readerToast" role="status" aria-live="polite"></div>
 </div>
-<div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h2 id="modalTitle">Ajouter un livre</h2><button class="iconbtn" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
+<div class="modal" id="modal" onclick="if(event.target===this&&this.classList.contains('detail-mode'))closeModal()"><div class="modalbox"><div class="modalhead"><h2 id="modalTitle">Ajouter un livre</h2><button class="iconbtn" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
