@@ -487,7 +487,7 @@ body.reader-open{overflow:hidden}
 .reader-shortcuts kbd{font:10px 'DM Sans';border:1px solid var(--r-line);border-radius:4px;padding:1px 4px;background:var(--r-bg)}
 
 /* Panneau secondaire : sommaire, signets, notes, à propos */
-.reader-extra-panel{margin-top:12px;padding:12px;border:1px solid var(--r-line);border-radius:12px;background:var(--r-bg);max-height:38dvh;overflow:auto}
+.reader-extra-panel{position:absolute;z-index:45;top:66px;right:12px;width:min(360px,calc(100% - 24px));margin:0;padding:12px;border:1px solid var(--r-line);border-radius:14px;background:var(--r-bg);box-shadow:0 12px 36px #0003;max-height:calc(100dvh - 92px);overflow:auto}
 .reader-extra-panel[hidden]{display:none}
 .reader-extra-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .reader-extra-head strong{font:600 12px 'DM Sans';letter-spacing:.02em}
@@ -730,11 +730,12 @@ body.reader-open{overflow:hidden}
 <button onclick="readerShowAbout()"><b>ⓘ</b>À propos</button>
 <button onclick="readerShowKeyboardHelp()"><b>⌨</b>Aide</button>
 </div>
-<div id="readerExtraPanel" class="reader-extra-panel" hidden></div>
+
 <div class="reader-note-box"><label for="readerNote">Ma note de lecture</label><textarea id="readerNote" maxlength="800" placeholder="Une impression, une citation, un détail à retenir…"></textarea><button onclick="saveReaderNote()">Enregistrer la note</button></div>
 <span id="readerSaveStatus" class="reader-save-status" aria-live="polite"></span>
 <p class="reader-shortcuts"><kbd>←</kbd> <kbd>→</kbd> tourner les pages · <kbd>Échap</kbd> fermer · <kbd>B</kbd> signet · <kbd>A</kbd> affichage</p>
 </div>
+<div id="readerExtraPanel" class="reader-extra-panel" hidden></div>
 <div class="reader-toast" id="readerToast" role="status" aria-live="polite"></div>
 </div>
 <div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h2 id="modalTitle">Ajouter un livre</h2><button class="iconbtn" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
@@ -1232,7 +1233,7 @@ function toggleReaderBookmark(){
 function addReaderBookmark(){if(!readerIsBookmarked())toggleReaderBookmark();else readerToast('Cette page a déjà un signet.')}
 function readerRemoveBookmark(entry){if(!readerCurrent)return;readerCurrent.reading_state.bookmarks=readerBookmarkList().filter(x=>x!==entry);scheduleReaderSave();readerUpdateBookmarkUI();readerShowBookmarks()}
 function readerExtraStart(title){
-  const sheet=document.getElementById('readerSettings');if(sheet)sheet.hidden=false;
+  const settings=document.getElementById('readerSettings');if(settings)settings.hidden=true;
   const scrubber=document.getElementById('readerScrubber');if(scrubber)scrubber.hidden=true;
   const panel=document.getElementById('readerExtraPanel');if(!panel)return null;
   panel.hidden=false;panel.innerHTML='';
