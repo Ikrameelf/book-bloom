@@ -666,8 +666,8 @@ function saveBook(){
  try{persist();closeModal();render();toast('Livre enregistré ✿')}catch(e){console.error(e);toast('Enregistrement impossible : stockage plein. Essaie une image plus légère.')}
 }
 function closeModal(){document.getElementById('modal').classList.remove('show','detail-mode')}
-function detail(id){
- let b=books.find(x=>x.id===id);if(!b)return;selected=b;
+async function detail(id){
+ let b=books.find(x=>x.id===id);if(!b)return;selected=b;if(currentUser&&supabaseClient){const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});if(!error)readerDocs=data||[];}
  const modal=document.getElementById('modal');modal.classList.add('detail-mode');
  document.getElementById('modalTitle').textContent=b.title;
  const pct=b.pages?Math.min(100,Math.round((b.progress||0)/b.pages*100)):0;
