@@ -494,6 +494,17 @@ body.reader-open{overflow:hidden}
 @keyframes readerTocIn{from{opacity:.5;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
 .reader-extra-head{position:sticky;top:-20px;z-index:2;padding:14px 0 15px;margin:0 -2px 12px;background:var(--r-paper);border-bottom:1px solid var(--r-line)}
 .reader-extra-head strong{font:600 19px/1.2 Playfair Display,serif;letter-spacing:0}
+.reader-memory-intro{padding:12px 13px;margin:0 0 15px;border:1px solid var(--r-line);border-radius:12px;background:var(--r-bg);color:var(--r-muted);font-size:11px;line-height:1.55}
+.reader-memory-field{display:block;width:100%;margin:7px 0 10px;padding:11px 12px;border:1px solid var(--r-line);border-radius:10px;background:var(--r-bg);color:var(--r-ink);font:12px/1.5 'DM Sans',sans-serif;outline:none}
+.reader-memory-field:focus{border-color:var(--r-accent)}
+.reader-memory-label{display:block;margin:13px 0 5px;color:var(--r-ink);font-size:11px;font-weight:600}
+.reader-memory-save{margin:2px 0 8px;padding:10px 13px;border:1px solid var(--r-line);border-radius:9px;background:var(--r-soft);color:var(--r-ink);font-size:11px}
+.reader-memory-entry{padding:11px 0;border-bottom:1px solid var(--r-line)}
+.reader-memory-entry strong{display:block;font:600 14px Playfair Display,serif;color:var(--r-ink)}
+.reader-memory-entry p{margin:4px 0;color:var(--r-muted);font-size:11px;line-height:1.5}
+.reader-memory-meta{font-size:10px;color:var(--r-muted)}
+.reader-memory-entry button{float:right;width:26px;height:26px;border:1px solid var(--r-line);border-radius:50%;color:var(--r-muted);font-size:16px}
+
 .reader-extra-head button{border:1px solid var(--r-line);border-radius:999px;padding:8px 13px;color:var(--r-ink);background:var(--r-bg)}
 .reader-toc-search{width:100%;padding:12px 14px;margin:0 0 13px;border:1px solid var(--r-line);border-radius:13px;background:var(--r-bg);color:var(--r-ink);font:13px DM Sans;outline:none}
 .reader-toc-meta{display:flex;justify-content:space-between;gap:8px;margin:0 2px 10px;color:var(--r-muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
@@ -694,6 +705,7 @@ body.reader-open{overflow:hidden}
 <button class="reader-iconbtn" id="readerBookmarkBtn" onclick="toggleReaderBookmark()" aria-label="Ajouter ou retirer un signet" title="Signet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.8L6 21Z"/></svg></button>
 <button class="reader-iconbtn aa" onclick="toggleReaderSettings()" aria-label="Réglages d'affichage" title="Affichage (Aa)">Aa</button>
 <button class="reader-iconbtn" onclick="readerShowNotebook()" aria-label="Carnet de lecture" title="Carnet de lecture"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H20v17H6.5A1.5 1.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7M9 15h5"/></svg></button>
+<button class="reader-iconbtn" onclick="readerShowMemory()" aria-label="Mémoire de lecture" title="Mémoire de lecture"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 5.5v12M8 7h8M8 11h7M8 15h4"/><path d="m16 16 1.5 1.5L21 14"/></svg></button>
 <button class="reader-iconbtn" onclick="readerShowToc()" aria-label="Sommaire" title="Sommaire"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h13"/></svg></button>
 </div>
 </div>
@@ -1447,6 +1459,80 @@ function readerRemoveNotebookHighlight(cfi){
   readerToast('Annotation supprimée du carnet.');
   readerShowNotebook();
 }
+
+function readerMemoryCurrentPage(){
+  if(readerPdfDoc)return Math.max(1,Number(readerPdfPage)||1);
+  if(readerRendition&&readerCurrentCfi&&readerBook?.locations&&readerLocationsTotal){
+    try{const idx=readerBook.locations.locationFromCfi(readerCurrentCfi);const page=readerDisplayPageNumber(idx);if(Number.isFinite(page)&&page>0)return page}catch(e){}
+  }
+  const label=String(readerCurrent?.reading_state?.progressLabel||'').match(/Page\\s+(\\d+)/i);
+  if(label)return Number(label[1]);
+  const total=readerDisplayPageCount(),pct=readerProgressPercent;
+  return total&&Number.isFinite(pct)?Math.max(1,Math.round(total*pct/100)):null;
+}
+function readerMemorySaveSummary(){
+  if(!readerCurrent)return;
+  const area=document.getElementById('readerMemorySummary');if(!area)return;
+  const page=readerMemoryCurrentPage();
+  if(!page){readerToast('Attends que la page actuelle soit déterminée avant d’enregistrer.');return}
+  const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
+  st.memorySummary=area.value.trim();st.memorySummaryPage=page;st.memorySummaryUpdatedAt=new Date().toISOString();
+  scheduleReaderSave();readerToast('Rappel d’intrigue enregistré jusqu’à la page '+page+'.');readerShowMemory();
+}
+function readerMemoryAddCharacter(){
+  if(!readerCurrent)return;
+  const name=document.getElementById('readerMemoryName')?.value.trim()||'';
+  const role=document.getElementById('readerMemoryRole')?.value.trim()||'';
+  const relation=document.getElementById('readerMemoryRelation')?.value.trim()||'';
+  if(!name){readerToast('Ajoute au moins le nom du personnage.');return}
+  const page=readerMemoryCurrentPage();if(!page){readerToast('Attends que la page actuelle soit déterminée avant d’ajouter un personnage.');return}
+  const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
+  st.memoryCharacters=Array.isArray(st.memoryCharacters)?st.memoryCharacters:[];
+  st.memoryCharacters.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),name,role,relation,page,createdAt:new Date().toISOString()});
+  scheduleReaderSave();readerToast(name+' ajouté à ta mémoire.');readerShowMemory();
+}
+function readerMemoryDeleteCharacter(id){
+  if(!readerCurrent)return;
+  const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
+  st.memoryCharacters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).filter(item=>String(item.id)!==String(id));
+  scheduleReaderSave();readerShowMemory();
+}
+function readerShowMemory(reminder=false){
+  const panel=readerExtraStart(reminder?'Rappel d’intrigue':'Mémoire de lecture');if(!panel)return;
+  const st=readerCurrent?.reading_state||{},page=readerMemoryCurrentPage();
+  const summary=String(st.memorySummary||''),summaryPage=Number(st.memorySummaryPage)||0;
+  const intro=document.createElement('div');intro.className='reader-memory-intro';
+  intro.textContent=reminder?'Heureux de te retrouver ! Voici ton dernier rappel personnel, limité à ce que tu avais consigné.':'Ta mémoire reste privée et attachée à ce livre. Chaque élément est daté de la page où tu l’as découvert ; les éléments situés après ta page actuelle restent masqués.';
+  panel.appendChild(intro);
+  const title=document.createElement('h3');title.textContent='Rappel d’intrigue';title.style.cssText='font:600 15px Playfair Display,serif;margin:17px 0 6px;color:var(--r-ink)';panel.appendChild(title);
+  if(summary&&(!page||!summaryPage||summaryPage<=page)){
+    const recap=document.createElement('p');recap.className='reader-extra-note';recap.textContent=summary;panel.appendChild(recap);
+    const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Rappel rédigé jusqu’à la page '+summaryPage;panel.appendChild(meta);
+  }else if(summary&&page&&summaryPage>page){readerExtraEmpty(panel,'Ton dernier rappel concerne une page plus avancée. Il restera masqué jusqu’à ce que tu y arrives.')}
+  else readerExtraEmpty(panel,'Tu n’as pas encore écrit de rappel. Tu peux noter ici les événements importants déjà lus.');
+  const summaryLabel=document.createElement('label');summaryLabel.className='reader-memory-label';summaryLabel.textContent='Mon résumé sans spoiler — jusqu’à la page actuelle';panel.appendChild(summaryLabel);
+  const area=document.createElement('textarea');area.id='readerMemorySummary';area.className='reader-memory-field';area.rows=5;area.maxLength=5000;area.placeholder='Les derniers événements, les lieux importants, les questions en suspens…';area.value=summary;panel.appendChild(area);
+  const save=document.createElement('button');save.type='button';save.className='reader-memory-save';save.textContent='Enregistrer le rappel à la page '+(page||'…');save.onclick=readerMemorySaveSummary;panel.appendChild(save);
+  const heading=document.createElement('h3');heading.textContent='Personnages rencontrés';heading.style.cssText='font:600 15px Playfair Display,serif;margin:21px 0 6px;color:var(--r-ink)';panel.appendChild(heading);
+  const characters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).filter(item=>!page||Number(item.page||1)<=page).sort((a,b)=>Number(a.page||0)-Number(b.page||0));
+  if(characters.length){
+    characters.forEach(item=>{
+      const row=document.createElement('div');row.className='reader-memory-entry';
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette fiche';remove.setAttribute('aria-label','Supprimer '+item.name);remove.onclick=()=>readerMemoryDeleteCharacter(item.id);row.appendChild(remove);
+      const name=document.createElement('strong');name.textContent=item.name||'Personnage';row.appendChild(name);
+      if(item.role){const role=document.createElement('p');role.textContent=item.role;row.appendChild(role)}
+      if(item.relation){const relation=document.createElement('p');relation.textContent='Liens : '+item.relation;row.appendChild(relation)}
+      const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');row.appendChild(meta);panel.appendChild(row);
+    });
+  }else readerExtraEmpty(panel,'Aucun personnage consigné pour les pages déjà lues.');
+  const formTitle=document.createElement('h3');formTitle.textContent='Ajouter un personnage';formTitle.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 6px;color:var(--r-ink)';panel.appendChild(formTitle);
+  const addField=(id,placeholder,labelText)=>{const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;panel.appendChild(label);const input=document.createElement('input');input.id=id;input.className='reader-memory-field';input.placeholder=placeholder;input.maxLength=160;panel.appendChild(input);return input};
+  addField('readerMemoryName','Nom du personnage','Nom');
+  addField('readerMemoryRole','Qui est-ce ?','Rôle ou description connue');
+  addField('readerMemoryRelation','Ses liens avec les autres personnages','Relations déjà découvertes');
+  const add=document.createElement('button');add.type='button';add.className='reader-memory-save';add.textContent='Ajouter à la page '+(page||'…');add.onclick=readerMemoryAddCharacter;panel.appendChild(add);
+  const foot=document.createElement('p');foot.className='reader-memory-meta';foot.style.cssText='margin-top:12px;line-height:1.5';foot.textContent='Important : ces fiches sont tes propres rappels. Book Bloom ne génère pas encore automatiquement de résumés à partir du texte du livre ; cette étape nécessitera un service d’analyse sécurisé.';panel.appendChild(foot);
+}
 function readerShowNotebook(){
   const panel=readerExtraStart('Mon carnet de lecture');if(!panel)return;
   const state=readerCurrent?.reading_state||{};
@@ -1760,6 +1846,8 @@ async function openReaderPdf(doc,buffer){
 }
 async function openReaderBook(id){
   const doc=readerDocs.find(x=>String(x.id)===String(id));if(!doc)return;
+  const previousMemoryOpen=doc.reading_state?.lastOpenedAt||doc.updated_at||null;
+  const memoryReminderDue=!!(previousMemoryOpen&&Date.now()-new Date(previousMemoryOpen).getTime()>=14*24*60*60*1000&&Number.isFinite(new Date(previousMemoryOpen).getTime()));
   if(!currentUser){toast('Connecte-toi pour lire ce livre.');return}
   readerCurrent=doc;readerSelectedText='';readerSelectedCfi='';readerSelectionKey='';readerCurrentCfi='';readerCurrentHref='';readerToc=[];readerLocationsTotal=0;
   readerApplyState(doc);
@@ -1790,6 +1878,7 @@ async function openReaderBook(id){
     const openedAt=new Date().toISOString();doc.reading_state=doc.reading_state||{};doc.reading_state.lastOpenedAt=openedAt;doc.updated_at=openedAt;
     if(currentUser&&supabaseClient){const {error:openSaveError}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:doc.reading_state,updated_at:openedAt}).eq('id',doc.id);if(openSaveError)console.warn('Date de dernière ouverture non synchronisée',openSaveError)}
     const linkedBook=books.find(b=>String(b.id)===String(doc.reading_state?.linkedBookId));if(linkedBook){linkedBook.lastOpenedAt=openedAt;persist()}
+    if(memoryReminderDue&&String(doc.reading_state?.memorySummary||'').trim()){setTimeout(()=>{if(readerCurrent?.id===doc.id)readerShowMemory(true)},450)}
   }catch(e){console.error(e);readerFinishOpening();readerShowLoading('Impossible d’ouvrir ce fichier : '+(e.message||'erreur inconnue'),true)}
 }
 async function saveReaderState(){
