@@ -896,7 +896,10 @@ function readerStyleCSS(){
     'body a,body a *{color:'+c.accent+'!important}',
     'body img,body svg,body image{max-width:100%!important;height:auto!important}',
     'body hr{border:0;border-top:1px solid '+c.sel+'!important;margin:1.2em 0!important}',
-    '::selection{background:'+c.sel+'!important;color:'+c.fg+'!important}'
+    '::selection{background:'+c.sel+'!important;color:'+c.fg+'!important}',
+    'html,body,body *{-webkit-touch-callout:none!important}',
+    'body{-webkit-user-select:text!important;user-select:text!important}',
+    'a,button{-webkit-touch-callout:none!important}'
   ].join('\n');
 }
 function readerInjectStyle(contents){
@@ -1181,6 +1184,10 @@ function readerBindGestures(doc,width){
 function readerBindSelectionEvents(contents){
   const doc=contents?.document;if(!doc||doc.__bbSelectionBound)return;doc.__bbSelectionBound=true;
   let timer=null;
+  if(!doc.__bbContextMenuBound){
+    doc.__bbContextMenuBound=true;
+    doc.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation()});
+  }
   const check=()=>{
     clearTimeout(timer);
     timer=setTimeout(()=>{
