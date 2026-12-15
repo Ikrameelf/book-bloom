@@ -1186,7 +1186,7 @@ function readerBindSelectionEvents(contents){
   let timer=null;
   if(!doc.__bbContextMenuBound){
     doc.__bbContextMenuBound=true;
-    doc.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation()});
+    doc.addEventListener('contextmenu',event=>{event.preventDefault();event.stopImmediatePropagation()},true);
   }
   const check=()=>{
     clearTimeout(timer);
