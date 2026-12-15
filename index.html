@@ -1137,7 +1137,7 @@ function readerBindGestures(doc,width){
     if(ignoreTarget(event.target))return;
     if(cleanSelection()||readerToolsOpen())return;
     const w=doc.defaultView?.innerWidth||width||1,ratio=event.clientX/w;
-    if(ratio<.2)readerPrev();else if(ratio>.8)readerNext();else toggleReaderChrome();
+    if(ratio>=.2&&ratio<=.8)toggleReaderChrome();
   });
   let startX=0,startY=0,startTime=0;
   const beginSwipe=(x,y)=>{startX=x;startY=y;startTime=Date.now()};
@@ -1188,7 +1188,7 @@ function readerBindPdfGestures(){
   stage.addEventListener('click',event=>{
     if(Date.now()-readerLastGesture<420||event.target.closest?.('button,a'))return;
     const rect=stage.getBoundingClientRect(),ratio=(event.clientX-rect.left)/Math.max(1,rect.width);
-    if(ratio<.2)readerPrev();else if(ratio>.8)readerNext();else toggleReaderChrome();
+    if(ratio>=.2&&ratio<=.8)toggleReaderChrome();
   });
   const begin=(x,y)=>{startX=x;startY=y;startTime=Date.now()};
   const finish=(x,y)=>{if(!startTime)return;const dx=x-startX,dy=y-startY,dt=Date.now()-startTime;startTime=0;if(dt>1100||Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.25)return;readerLastGesture=Date.now();if(dx<0)readerNext();else readerPrev()};
