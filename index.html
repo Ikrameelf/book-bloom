@@ -1276,7 +1276,7 @@ function readerDisplayPageCount(){
 function readerDisplayPageNumber(locationIndex){
   const total=readerLocationsTotal||readerLocationCount(),displayTotal=readerDisplayPageCount();
   if(!total||!displayTotal||!Number.isFinite(Number(locationIndex)))return null;
-  return Math.max(1,Math.min(displayTotal,Math.round(Number(locationIndex)/Math.max(1,total-1)*(displayTotal-1))+1));
+  return Math.max(1,Math.min(displayTotal,Math.floor(Number(locationIndex)/Math.max(1,total-1)*(displayTotal-1))+1));
 }
 async function readerSaveTotalPages(total,estimated){
   if(!readerCurrent||!Number.isFinite(Number(total))||Number(total)<1)return;
