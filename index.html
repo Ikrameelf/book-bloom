@@ -2087,6 +2087,7 @@ function readerShowNotebook(){
   const state=readerCurrent?.reading_state||{};
   const bookmarks=readerBookmarkList();
   const highlights=Array.isArray(state.highlights)?state.highlights:[];
+  const pdfHighlights=Array.isArray(state.pdfHighlights)?state.pdfHighlights:[];
   const addSection=heading=>{const h=document.createElement('h3');h.textContent=heading;h.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 7px;color:var(--r-ink)';panel.appendChild(h)};
   const addPage=(row,cfi,pageFallback)=>{
     const page=readerPageFromCfi(cfi)||pageFallback;
@@ -2112,7 +2113,20 @@ function readerShowNotebook(){
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette annotation';remove.setAttribute('aria-label','Supprimer cette annotation');remove.style.cssText='width:28px;height:28px;flex:0 0 28px;border:1px solid var(--r-line);border-radius:50%;background:var(--r-soft);color:var(--r-muted);font-size:19px;line-height:1;cursor:pointer';remove.onclick=()=>readerRemoveNotebookHighlight(cfi);
       row.append(details,go,remove);panel.appendChild(row);
     });
-  }else readerExtraEmpty(panel,'Aucun passage surligné pour le moment.');
+  }
+  if(pdfHighlights.length){
+    pdfHighlights.slice().reverse().forEach((item,index)=>{
+      const selectedColor=readerHighlightColors().find(color=>color.id===(item.color||'yellow'))||readerHighlightColors()[0];
+      const row=document.createElement('div');row.className='reader-extra-row';row.style.cssText='align-items:flex-start;padding:10px 0 10px 11px;border-bottom:1px solid var(--r-line);border-left:4px solid '+selectedColor.value+';gap:8px';
+      const details=document.createElement('div');details.style.cssText='flex:1;min-width:0';
+      const label=document.createElement('span');label.textContent=item.text||('Passage PDF '+(pdfHighlights.length-index));label.style.cssText='display:block;font:13px/1.5 Georgia,serif;color:var(--r-ink)';details.appendChild(label);
+      const meta=document.createElement('small');meta.textContent='p. '+(Number(item.page)||'—')+' · PDF';meta.style.cssText='display:block;color:var(--r-muted);font-size:10px;margin-top:4px';details.appendChild(meta);
+      const go=document.createElement('button');go.type='button';go.textContent='Voir';go.onclick=()=>{if(readerPdfDoc)renderReaderPdfPage(Number(item.page)||1);panel.hidden=true;readerScheduleChromeHide()};
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette annotation';remove.setAttribute('aria-label','Supprimer cette annotation');remove.style.cssText='width:28px;height:28px;flex:0 0 28px;border:1px solid var(--r-line);border-radius:50%;background:var(--r-soft);color:var(--r-muted);font-size:19px;line-height:1;cursor:pointer';remove.onclick=()=>{state.pdfHighlights=(Array.isArray(state.pdfHighlights)?state.pdfHighlights:[]).filter(entry=>entry!==item);readerApplyPdfHighlights();scheduleReaderSave();readerShowNotebook()};
+      row.append(details,go,remove);panel.appendChild(row);
+    });
+  }
+  if(!highlights.length&&!pdfHighlights.length)readerExtraEmpty(panel,'Aucun passage surligné pour le moment.');
   addSection('Mes signets');
   if(bookmarks.length){
     bookmarks.slice().reverse().forEach(entry=>{
