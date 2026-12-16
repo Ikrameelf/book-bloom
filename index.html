@@ -458,6 +458,8 @@ body.reader-open{overflow:hidden}
 .reader-pdf-original-text{position:absolute;inset:0;color:transparent;user-select:text;-webkit-user-select:text;overflow:hidden}
 .reader-pdf-original-text span{position:absolute;white-space:pre;line-height:1;transform-origin:left top;color:transparent;cursor:text}
 .reader-pdf-original-text ::selection{background:#83a9e877;color:transparent}
+.reader-pdf-highlight-overlay{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.reader-pdf-highlight-overlay span{position:absolute;border-radius:2px;mix-blend-mode:multiply;opacity:.48}
 .reader-overlay.pdf-mode[data-pdf-view="original"] #readerPdfText{display:none!important}
 .reader-overlay.pdf-mode[data-pdf-view="original"] .reader-edge{z-index:20}
 /* PDF en lecture fluide : texte extrait et recomposé comme un EPUB */
@@ -2175,21 +2177,35 @@ function readerPdfHighlightList(){
   return st.pdfHighlights;
 }
 function readerApplyPdfHighlights(){
-  const root=document.getElementById('readerPdfText');if(!root||!readerCurrent)return;
+  if(!readerCurrent)return;
+  const root=document.getElementById('readerPdfText'),originalRoot=document.getElementById('readerPdfOriginal');
   readerPdfHighlightList().forEach(item=>{
-    const article=root.querySelector('.reader-pdf-page[data-page="'+Number(item.page)+'"]');if(!article||!item.text)return;
-    const walker=document.createTreeWalker(article,NodeFilter.SHOW_TEXT);let node;
-    while((node=walker.nextNode())){
-      const index=(node.nodeValue||'').indexOf(item.text);if(index<0)continue;
-      try{const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+item.text.length);const mark=document.createElement('mark');mark.dataset.color=item.color||'yellow';range.surroundContents(mark)}catch(e){}
-      break;
+    const article=root?.querySelector('.reader-pdf-page[data-page="'+Number(item.page)+'"]');
+    if(article&&item.text){
+      const walker=document.createTreeWalker(article,NodeFilter.SHOW_TEXT);let node;
+      while((node=walker.nextNode())){
+        const index=(node.nodeValue||'').indexOf(item.text);if(index<0)continue;
+        try{const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+item.text.length);const mark=document.createElement('mark');mark.dataset.color=item.color||'yellow';range.surroundContents(mark)}catch(e){}
+        break;
+      }
+    }
+    const page=originalRoot?.querySelector('.reader-pdf-original-page[data-page="'+Number(item.page)+'"]');
+    if(page&&Array.isArray(item.rects)&&item.rects.length){
+      let overlay=page.querySelector('.reader-pdf-highlight-overlay');
+      if(!overlay){overlay=document.createElement('div');overlay.className='reader-pdf-highlight-overlay';page.appendChild(overlay)}
+      item.rects.forEach(rect=>{const mark=document.createElement('span');mark.style.left=(rect.x*100)+'%';mark.style.top=(rect.y*100)+'%';mark.style.width=(rect.w*100)+'%';mark.style.height=(rect.h*100)+'%';mark.style.background=readerHighlightColors().find(c=>c.id===(item.color||'yellow'))?.value||'#ffeb3b';overlay.appendChild(mark)});
     }
   });
 }
 function highlightReaderSelection(colorId='yellow'){
   if(readerPdfDoc&&readerSelectedText&&readerCurrent){
     const list=readerPdfHighlightList(),page=Number(readerPdfPage)||1,text=readerSelectedText.trim();
-    if(!list.some(item=>item.page===page&&item.text===text)){list.push({page,text,color:colorId,createdAt:new Date().toISOString()});readerApplyPdfHighlights();scheduleReaderSave();readerToast('Passage surligné.')}else readerToast('Ce passage est déjà surligné.');
+    let rects=[];
+    if(readerPdfViewMode==='original'){
+      const selection=window.getSelection?.(),range=selection?.rangeCount?selection.getRangeAt(0):null,pageEl=document.querySelector('#readerPdfOriginal .reader-pdf-original-page[data-page="'+page+'"]');
+      if(range&&pageEl){const bounds=pageEl.getBoundingClientRect();rects=Array.from(range.getClientRects()).filter(r=>r.width>0&&r.height>0).map(r=>({x:(r.left-bounds.left)/bounds.width,y:(r.top-bounds.top)/bounds.height,w:r.width/bounds.width,h:r.height/bounds.height})).filter(r=>r.x<1&&r.y<1&&r.x+r.w>0&&r.y+r.h>0)}
+    }
+    if(!list.some(item=>item.page===page&&item.text===text)){list.push({page,text,color:colorId,rects,createdAt:new Date().toISOString()});readerApplyPdfHighlights();scheduleReaderSave();readerToast('Passage surligné.')}else readerToast('Ce passage est déjà surligné.');
     closeReaderTools();return;
   }
   if(!readerRendition||!readerSelectedCfi||!readerCurrent){toast('Sélectionne un passage dans un EPUB.');return}
