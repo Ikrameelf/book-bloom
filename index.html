@@ -413,6 +413,8 @@ body.reader-open{overflow:hidden}
 /* Luminosité */
 .reader-dimmer{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:2;background:#050403;opacity:0;pointer-events:none;transition:opacity .2s}
 
+.reader-brightness-hud{position:absolute;right:calc(18px + env(safe-area-inset-right));top:50%;z-index:40;transform:translateY(-50%);padding:9px 12px;border:1px solid #ffffff35;border-radius:20px;background:#24211ddd;color:#fff;font:600 12px 'DM Sans',sans-serif;letter-spacing:.03em;opacity:0;pointer-events:none;transition:opacity .16s}.reader-brightness-hud.show{opacity:1}
+
 /* Scène de lecture */
 .reader-stage{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--r-bg);padding:0}
 .reader-opening{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--r-bg);color:var(--r-ink);font-family:'DM Sans',sans-serif;opacity:1;transition:opacity .38s ease}.reader-opening.is-leaving{opacity:0;pointer-events:none}.reader-opening-cover{width:min(58vw,300px);height:auto;aspect-ratio:2/3;border-radius:4px 9px 9px 4px;overflow:hidden;position:relative;background:var(--r-soft);box-shadow:0 24px 55px #0005,inset 5px 0 0 #ffffff25;transform-origin:left center;animation:readerCoverOpen .72s cubic-bezier(.2,.75,.25,1) both}.reader-opening-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 16%,#ffffff12 48%,#0002 100%);pointer-events:none}.reader-opening-cover img{width:100%;height:100%;object-fit:cover}.reader-opening-cover .kindle-cover-fallback{height:100%;display:flex;flex-direction:column;justify-content:center;padding:18px;text-align:center}.reader-opening-title{font:500 20px/1.3 'Playfair Display',serif;text-align:center;max-width:min(80vw,340px)}.reader-opening-author{font-size:12px;color:var(--r-muted);margin-top:-12px}@keyframes readerCoverOpen{0%{opacity:0;transform:perspective(900px) rotateY(-32deg) translateY(18px) scale(.92)}65%{opacity:1;transform:perspective(900px) rotateY(8deg) translateY(-3px) scale(1.02)}100%{opacity:1;transform:perspective(900px) rotateY(0) translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.reader-opening-cover{animation:none}}
@@ -743,6 +745,7 @@ html.bb-phone .page.active{animation:none}
 </div>
 <div class="reader-bookmark-flag" id="readerBookmarkFlag"></div>
 <div class="reader-dimmer" id="readerDimmer"></div>
+<div class="reader-brightness-hud" id="readerBrightnessHud" aria-live="polite">Luminosité 100 %</div>
 <div class="reader-stage" id="readerStage"><div id="readerEpub"></div><canvas id="readerPdf"></canvas><div class="reader-loading" id="readerLoading">Ouverture du livre…</div></div>
 <button class="reader-edge reader-edge-left" onclick="readerPrev()" aria-label="Page précédente">‹</button>
 <button class="reader-edge reader-edge-right" onclick="readerNext()" aria-label="Page suivante">›</button>
@@ -1343,9 +1346,32 @@ function readerShowWordAtPoint(doc,contents,x,y){
     return true;
   }catch(e){console.warn('Sélection au doigt',e);return false}
 }
+function readerBindBrightnessGesture(target,getPoint){
+  if(!target||target.__bbBrightnessBound)return;target.__bbBrightnessBound=true;
+  let active=false,startY=0,base=100,lastValue=100;
+  const hud=document.getElementById('readerBrightnessHud');
+  const show=value=>{if(hud){hud.textContent='☼  '+Math.round(value)+' %';hud.classList.add('show')}};
+  const hide=()=>{if(hud)hud.classList.remove('show')};
+  target.addEventListener('touchstart',event=>{
+    const t=event.changedTouches?.[0];if(!t)return;
+    const p=getPoint(t);if(!p||p.x<p.width-48)return;
+    active=true;startY=p.y;base=readerBrightness;lastValue=base;show(base);
+  },{passive:true,capture:true});
+  target.addEventListener('touchmove',event=>{
+    if(!active)return;const t=event.changedTouches?.[0];if(!t)return;
+    if(event.cancelable)event.preventDefault();
+    const delta=t.clientY-startY;
+    const next=Math.max(30,Math.min(100,base+delta*.22));
+    if(Math.abs(next-lastValue)>=1){lastValue=next;setReaderBrightness(next,false);show(next)}
+  },{passive:false,capture:true});
+  const finish=()=>{if(!active)return;active=false;readerCurrent&&(readerCurrent.reading_state=readerCurrent.reading_state||{},readerCurrent.reading_state.brightness=readerBrightness,scheduleReaderSave());setTimeout(hide,650)};
+  target.addEventListener('touchend',finish,{passive:true,capture:true});
+  target.addEventListener('touchcancel',finish,{passive:true,capture:true});
+}
 function readerBindGestures(doc,width,contents){
   if(!doc||!doc.body||doc.__bbReaderBound)return;doc.__bbReaderBound=true;
   const body=doc.body,win=doc.defaultView||window;
+  readerBindBrightnessGesture(doc,t=>({x:t.clientX,width:win.innerWidth||width||1,y:t.clientY}));
   const isIOS=/iPad|iPhone|iPod/.test(win.navigator?.platform||'')||(win.navigator?.maxTouchPoints>1&&/Mac/.test(win.navigator?.platform||''));
   // iOS Safari ignore les gestes d'une iframe si la page hôte n'écoute aucun toucher.
   if(!window.__bbReaderHostTouch){
@@ -1476,6 +1502,7 @@ function readerBindPdfGestures(){
     const rect=stage.getBoundingClientRect(),ratio=(event.clientX-rect.left)/Math.max(1,rect.width);
     if(ratio>=.2&&ratio<=.8)toggleReaderChrome();
   });
+  readerBindBrightnessGesture(stage,t=>{const r=stage.getBoundingClientRect();return{x:t.clientX-r.left,width:r.width,y:t.clientY}});
   let touchId=null,horizontal=false;
   const begin=(x,y,id=null)=>{startX=x;startY=y;startTime=Date.now();touchId=id;horizontal=false};
   const getTouch=event=>{const list=event.changedTouches||event.touches;if(!list)return null;for(let i=0;i<list.length;i++)if(touchId===null||list[i].identifier===touchId)return list[i];return null};
