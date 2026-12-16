@@ -928,6 +928,13 @@ async function readerOfflineRefresh(){
   }catch(e){console.warn('Index hors ligne indisponible',e)}
 }
 function readerOfflineMetadataKey(){return currentUser?'bb-reader-docs-'+String(currentUser.id):''}
+function readerOfflinePendingKey(){return currentUser?'bb-reader-pending-'+String(currentUser.id):''}
+function readerOfflineMarkPending(id){
+  try{const key=readerOfflinePendingKey();const ids=JSON.parse(localStorage.getItem(key)||'[]');if(!ids.includes(String(id))){ids.push(String(id));localStorage.setItem(key,JSON.stringify(ids))}}catch(e){}
+}
+function readerOfflineClearPending(id){
+  try{const key=readerOfflinePendingKey();const ids=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>String(x)!==String(id));localStorage.setItem(key,JSON.stringify(ids))}catch(e){}
+}
 async function readerOfflineDownload(id){
   const doc=readerDocs.find(x=>String(x.id)===String(id));if(!doc||!currentUser)return;
   if(readerOfflineIds.has(String(doc.id))){toast('Ce livre est déjà disponible hors ligne.');return}
@@ -2351,13 +2358,14 @@ async function saveReaderState(){
   st.updated=new Date().toISOString();
   const local=readerDocs.find(x=>String(x.id)===String(readerCurrent?.id));if(local){local.reading_state=st;local.updated_at=st.updated;try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}}
   const status=document.getElementById('readerSaveStatus');
-  if(!currentUser||!supabaseClient||!navigator.onLine){if(status)status.textContent='Progression enregistrée sur cet appareil';return}
+  if(!currentUser||!supabaseClient||!navigator.onLine){readerOfflineMarkPending(readerCurrent.id);if(status)status.textContent='Progression enregistrée sur cet appareil';return}
   try{
     const {error}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:st,updated_at:new Date().toISOString()}).eq('id',readerCurrent.id);
     if(error)throw error;
+    readerOfflineClearPending(readerCurrent.id);
     if(status)status.textContent='Progression synchronisée ✓';
     const localDoc=readerDocs.find(x=>String(x.id)===String(readerCurrent.id));if(localDoc){localDoc.updated_at=new Date().toISOString();try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}}
-  }catch(e){console.warn('Sauvegarde liseuse',e);if(status)status.textContent='Progression conservée ici · synchronisation à vérifier'}
+  }catch(e){readerOfflineMarkPending(readerCurrent.id);console.warn('Sauvegarde liseuse',e);if(status)status.textContent='Progression conservée ici · synchronisation à vérifier'}
 }
 function scheduleReaderSave(){clearTimeout(readerSaveTimer);readerSaveTimer=setTimeout(saveReaderState,900)}
 function saveReaderNote(){
@@ -2568,10 +2576,17 @@ async function deleteReaderBook(id){
 
 window.addEventListener('online',async()=>{
   if(currentUser&&supabaseClient){
-    const pending=readerCurrent;
-    if(pending){try{await saveReaderState()}catch(e){}}
-    try{const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});if(!error){readerDocs=data||[];try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}await readerOfflineRefresh();renderReaderLibrary();}}
-    catch(e){console.warn('Synchronisation liseuse après reconnexion',e)}
+    if(readerCurrent){try{await saveReaderState()}catch(e){}}
+    try{
+      const key=readerOfflinePendingKey(),ids=JSON.parse(localStorage.getItem(key)||'[]');
+      for(const id of ids){
+        const doc=readerDocs.find(x=>String(x.id)===String(id));if(!doc)continue;
+        const {error}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:doc.reading_state||{},updated_at:doc.updated_at||new Date().toISOString()}).eq('id',doc.id);
+        if(!error)readerOfflineClearPending(id);
+      }
+      const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});
+      if(!error){readerDocs=data||[];try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}await readerOfflineRefresh();renderReaderLibrary();}
+    }catch(e){console.warn('Synchronisation liseuse après reconnexion',e)}
   }
 });
 document.addEventListener('keydown',readerHandleKey);
