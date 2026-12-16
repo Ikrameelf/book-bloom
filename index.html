@@ -2486,7 +2486,7 @@ async function readerBuildPdfOriginal(){
   const root=document.getElementById('readerPdfOriginal'),stage=document.getElementById('readerStage');if(!root||!readerPdfDoc)return;
   root.innerHTML='';
   if(window.readerPdfOriginalObserver){window.readerPdfOriginalObserver.disconnect();window.readerPdfOriginalObserver=null}
-  const available=Math.max(280,(stage?.clientWidth||window.innerWidth||360)-24),first=await readerPdfDoc.getPage(1),base=first.getViewport({scale:1}),fitScale=Math.min(2,available/Math.max(1,base.width));
+  const availableWidth=Math.max(1,(stage?.clientWidth||window.innerWidth||360)-24),availableHeight=Math.max(1,(stage?.clientHeight||window.innerHeight||640)-24),first=await readerPdfDoc.getPage(1),base=first.getViewport({scale:1}),fitScale=Math.min(2,availableWidth/Math.max(1,base.width),availableHeight/Math.max(1,base.height));
   const dpr=Math.min(2,window.devicePixelRatio||1),pages=[];
   for(let n=1;n<=readerPdfDoc.numPages;n++){
     const page=n===1?first:await readerPdfDoc.getPage(n),viewport=page.getViewport({scale:fitScale});
