@@ -918,7 +918,7 @@ html.bb-phone .page.active{animation:none}
 <button onclick="readerShowKeyboardHelp()"><b>⌨</b>Aide</button>
 </div>
 
-<div class="reader-note-box"><label for="readerNote">Ma note de lecture</label><textarea id="readerNote" maxlength="800" placeholder="Une impression, une citation, un détail à retenir…"></textarea><button onclick="saveReaderNote()">Enregistrer la note</button></div>
+<div class="reader-note-box"><label for="readerNote">Ma note de lecture</label><textarea id="readerNote" placeholder="Une impression, une citation, un détail à retenir…"></textarea><button onclick="saveReaderNote()">Enregistrer la note</button></div>
 <span id="readerSaveStatus" class="reader-save-status" aria-live="polite"></span>
 <p class="reader-shortcuts"><kbd>←</kbd> <kbd>→</kbd> tourner les pages · <kbd>Échap</kbd> fermer · <kbd>B</kbd> signet · <kbd>A</kbd> affichage</p>
 </div>
@@ -2009,9 +2009,9 @@ function readerMemoryEditCharacter(id){
   const editor=document.createElement('div');editor.className='reader-memory-editor';editor.style.cssText='clear:both;display:grid;gap:7px;margin-top:12px';
   const field=(labelText,value,multiline=false)=>{
     const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;editor.appendChild(label);
-    const input=document.createElement(multiline?'textarea':'input');input.className='reader-memory-field';input.value=value||'';input.maxLength=160;editor.appendChild(input);return input;
+    const input=document.createElement(multiline?'textarea':'input');input.className='reader-memory-field';input.value=value||'';editor.appendChild(input);return input;
   };
-  const name=field('Nom',item.name),role=field('Rôle ou description',item.role),relation=field('Relations',item.relation);
+  const name=field('Nom',item.name),role=field('Rôle ou description',item.role,true),relation=field('Relations',item.relation,true);
   const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Photo (fichier ou lien URL)';editor.appendChild(photoLabel);
   const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.className='reader-memory-field';editor.appendChild(photoInput);
   const photoUrl=document.createElement('input');photoUrl.type='url';photoUrl.className='reader-memory-field';photoUrl.placeholder='https://…';photoUrl.value=item.photo&&!item.photo.startsWith('data:')?item.photo:'';photoUrl.setAttribute('aria-label','Adresse URL de la photo');editor.appendChild(photoUrl);
@@ -2051,7 +2051,7 @@ function readerShowMemory(reminder=false){
   }else if(summary&&page&&summaryPage>page){readerExtraEmpty(panel,'Ton dernier rappel concerne une page plus avancée. Il restera masqué jusqu’à ce que tu y arrives.')}
   else readerExtraEmpty(panel,'Tu n’as pas encore écrit de rappel. Tu peux noter ici les événements importants déjà lus.');
   const summaryLabel=document.createElement('label');summaryLabel.className='reader-memory-label';summaryLabel.textContent='Mon résumé sans spoiler — jusqu’à la page actuelle';panel.appendChild(summaryLabel);
-  const area=document.createElement('textarea');area.id='readerMemorySummary';area.className='reader-memory-field';area.rows=5;area.maxLength=5000;area.placeholder='Les derniers événements, les lieux importants, les questions en suspens…';area.value=summary;panel.appendChild(area);
+  const area=document.createElement('textarea');area.id='readerMemorySummary';area.className='reader-memory-field';area.rows=5;area.placeholder='Les derniers événements, les lieux importants, les questions en suspens…';area.value=summary;panel.appendChild(area);
   const save=document.createElement('button');save.type='button';save.className='reader-memory-save';save.textContent='Enregistrer le rappel à la page '+(page||'…');save.onclick=readerMemorySaveSummary;panel.appendChild(save);
   const heading=document.createElement('h3');heading.textContent='Personnages rencontrés';heading.style.cssText='font:600 15px Playfair Display,serif;margin:21px 0 6px;color:var(--r-ink)';panel.appendChild(heading);
   const characters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).slice().sort((a,b)=>Number(a.page||0)-Number(b.page||0));
@@ -2069,7 +2069,7 @@ function readerShowMemory(reminder=false){
     });
   }else readerExtraEmpty(panel,'Aucun personnage consigné pour les pages déjà lues.');
   const formTitle=document.createElement('h3');formTitle.textContent='Ajouter un personnage';formTitle.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 6px;color:var(--r-ink)';panel.appendChild(formTitle);
-  const addField=(id,placeholder,labelText)=>{const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;panel.appendChild(label);const input=document.createElement('input');input.id=id;input.className='reader-memory-field';input.placeholder=placeholder;input.maxLength=160;panel.appendChild(input);return input};
+  const addField=(id,placeholder,labelText)=>{const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;panel.appendChild(label);const input=document.createElement('input');input.id=id;input.className='reader-memory-field';input.placeholder=placeholder;panel.appendChild(input);return input};
   addField('readerMemoryName','Nom du personnage','Nom');
   addField('readerMemoryRole','Qui est-ce ?','Rôle ou description connue');
   addField('readerMemoryRelation','Ses liens avec les autres personnages','Relations déjà découvertes');
@@ -2142,7 +2142,7 @@ function readerShowNotebook(){
 }
 function readerShowNotes(){
   const panel=readerExtraStart('Ma note de lecture');if(!panel)return;
-  const area=document.createElement('textarea');area.className='reader-extra-note';area.id='readerPanelNote';area.maxLength=800;area.placeholder='Une impression, une citation, un détail à retenir…';area.value=readerCurrent?.reading_state?.note||'';
+  const area=document.createElement('textarea');area.className='reader-extra-note';area.id='readerPanelNote';area.placeholder='Une impression, une citation, un détail à retenir…';area.value=readerCurrent?.reading_state?.note||'';
   const button=document.createElement('button');button.type='button';button.textContent='Enregistrer la note';button.style.cssText='margin-top:8px;border:1px solid var(--r-line);border-radius:8px;background:var(--r-paper);color:var(--r-ink);padding:8px 11px;font-size:11px';
   button.onclick=saveReaderNote;panel.append(area,button);
 }
