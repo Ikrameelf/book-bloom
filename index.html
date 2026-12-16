@@ -2475,7 +2475,7 @@ function renderReaderLibrary(){
   if(stats){
     const totalSize=readerDocs.reduce((sum,d)=>sum+(Number(d.file_size)||0),0);
     const inProgress=readerDocs.filter(d=>{const p=readerDocPercent(d);return p>0&&p<100}).length;
-    stats.innerHTML='<span><strong>'+readerDocs.length+'</strong> livres</span><span><strong>'+inProgress+'</strong> en cours</span><span><strong>'+formatReaderSize(totalSize)+'</strong> dans le cloud</span><span>Reprise automatique activée</span>';
+    stats.innerHTML='<span><strong>'+readerDocs.length+'</strong> livres</span><span><strong>'+inProgress+'</strong> en cours</span><span><strong>'+formatReaderSize(totalSize)+'</strong> dans le cloud</span><span><strong>'+readerOfflineIds.size+'</strong> téléchargés sur cet appareil</span>';
   }
 }
 async function linkReaderDocument(docId,bookId){
