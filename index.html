@@ -649,12 +649,12 @@ body.reader-open{overflow:hidden}
 
 /* Ajustements mobile */
 @media(max-width:650px){.reader-extra-panel{position:absolute;inset:0;width:100%;max-width:none;max-height:100%;height:100%;padding:calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));border:0;border-radius:0;box-shadow:none;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.reader-extra-head{top:calc(-16px - env(safe-area-inset-top));padding-top:calc(14px + env(safe-area-inset-top))}.reader-memory-entry .reader-memory-edit{font-size:10px;padding:4px 0;min-height:28px}}@media(max-width:650px){
-  .reader-iconbtn.aa{display:none!important}
-  #readerSettings{display:none!important}
+  .reader-iconbtn.aa{display:grid!important;visibility:visible!important}
   .reader-topbar{min-height:48px;padding:calc(4px + env(safe-area-inset-top)) 7px 4px}
   .reader-iconbtn{width:38px;height:38px;font-size:18px}
   .reader-heading strong{font-size:12px}
   .reader-heading small{font-size:9px}
+  #readerSettings{position:absolute;z-index:60;left:8px;right:8px;top:calc(54px + env(safe-area-inset-top));bottom:calc(54px + env(safe-area-inset-bottom));width:auto;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:18px;padding:16px;box-shadow:0 12px 36px #0005;background:var(--r-panel,var(--r-bg));}
   .reader-settings-drawer{position:static}
   #readerEpub{top:calc(48px + env(safe-area-inset-top));bottom:calc(46px + env(safe-area-inset-bottom));left:50%;width:100%}
   .reader-footer{padding-left:14px;padding-right:14px}
