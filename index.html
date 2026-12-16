@@ -490,7 +490,7 @@ body.reader-open{overflow:hidden}
 .reader-shortcuts kbd{font:10px 'DM Sans';border:1px solid var(--r-line);border-radius:4px;padding:1px 4px;background:var(--r-bg)}
 
 /* Panneau secondaire : sommaire, signets, notes, à propos */
-.reader-extra-panel{position:absolute;z-index:45;top:0;right:0;bottom:0;width:min(410px,92vw);margin:0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));border:0;border-left:1px solid var(--r-line);border-radius:22px 0 0 22px;background:var(--r-paper);box-shadow:-18px 0 55px #0003;max-height:100dvh;overflow:auto;animation:readerTocIn .24s cubic-bezier(.2,.7,.2,1)}
+.reader-overlay.extra-open .reader-stage,.reader-overlay.extra-open .reader-edge{pointer-events:none!important}.reader-extra-panel{overscroll-behavior:contain;touch-action:pan-y;position:absolute;z-index:45;top:0;right:0;bottom:0;width:min(410px,92vw);margin:0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));border:0;border-left:1px solid var(--r-line);border-radius:22px 0 0 22px;background:var(--r-paper);box-shadow:-18px 0 55px #0003;max-height:100dvh;overflow:auto;animation:readerTocIn .24s cubic-bezier(.2,.7,.2,1)}
 @keyframes readerTocIn{from{opacity:.5;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
 .reader-extra-head{position:sticky;top:-20px;z-index:2;padding:14px 0 15px;margin:0 -2px 12px;background:var(--r-paper);border-bottom:1px solid var(--r-line)}
 .reader-extra-head strong{font:600 19px/1.2 Playfair Display,serif;letter-spacing:0}
@@ -503,7 +503,7 @@ body.reader-open{overflow:hidden}
 .reader-memory-entry strong{display:block;font:600 14px Playfair Display,serif;color:var(--r-ink)}
 .reader-memory-entry p{margin:4px 0;color:var(--r-muted);font-size:11px;line-height:1.5}
 .reader-memory-meta{font-size:10px;color:var(--r-muted)}
-.reader-memory-entry button{float:right;width:26px;height:26px;border:1px solid var(--r-line);border-radius:50%;color:var(--r-muted);font-size:16px}
+.reader-memory-entry button{float:right;width:26px;height:26px;border:1px solid var(--r-line);border-radius:50%;color:var(--r-muted);font-size:16px}.reader-memory-entry .reader-memory-edit{float:none;width:auto;height:auto;min-width:0;border:0;border-radius:0;padding:2px 0;background:transparent;color:var(--r-muted);font:500 10px/1.3 'DM Sans',sans-serif;letter-spacing:.02em;opacity:.72}.reader-memory-entry .reader-memory-edit:active{color:var(--r-accent);opacity:1}
 
 .reader-extra-head button{border:1px solid var(--r-line);border-radius:999px;padding:8px 13px;color:var(--r-ink);background:var(--r-bg)}
 .reader-toc-search{width:100%;padding:12px 14px;margin:0 0 13px;border:1px solid var(--r-line);border-radius:13px;background:var(--r-bg);color:var(--r-ink);font:13px DM Sans;outline:none}
@@ -1330,13 +1330,14 @@ function toggleReaderBookmark(){
 function addReaderBookmark(){if(!readerIsBookmarked())toggleReaderBookmark();else readerToast('Cette page a déjà un signet.')}
 function readerRemoveBookmark(entry){if(!readerCurrent)return;readerCurrent.reading_state.bookmarks=readerBookmarkList().filter(x=>x!==entry);scheduleReaderSave();readerUpdateBookmarkUI();readerShowBookmarks()}
 function readerExtraStart(title){
+  const overlay=document.querySelector('.reader-overlay');if(overlay)overlay.classList.add('extra-open');
   const settings=document.getElementById('readerSettings');if(settings)settings.hidden=true;
   const scrubber=document.getElementById('readerScrubber');if(scrubber)scrubber.hidden=true;
   const panel=document.getElementById('readerExtraPanel');if(!panel)return null;
   panel.hidden=false;panel.innerHTML='';
   const head=document.createElement('div');head.className='reader-extra-head';
   const strong=document.createElement('strong');strong.textContent=title;
-  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;readerScheduleChromeHide()};
+  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;document.querySelector('.reader-overlay')?.classList.remove('extra-open');readerScheduleChromeHide()};
   head.append(strong,close);panel.appendChild(head);return panel;
 }
 function readerExtraEmpty(panel,text){const p=document.createElement('p');p.className='reader-extra-empty';p.textContent=text;panel.appendChild(p)}
@@ -1391,7 +1392,7 @@ function readerShowToc(){
       page.setAttribute('aria-label',pageNo?'Page '+pageNo:'Numéro de page en cours de calcul');
       if(item.label===current){const small=document.createElement('small');small.textContent='En cours';button.appendChild(small)}
       button.appendChild(page);
-      button.onclick=()=>{if(readerRendition)readerRendition.display(item.href);panel.hidden=true;readerScheduleChromeHide()};
+      button.onclick=()=>{if(readerRendition)readerRendition.display(item.href);panel.hidden=true;document.querySelector('.reader-overlay')?.classList.remove('extra-open');readerScheduleChromeHide()};
       items.appendChild(button);
     });
   };
@@ -1572,7 +1573,7 @@ function readerShowMemory(reminder=false){
       const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');row.appendChild(meta);
       const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px';
       const name=document.createElement('strong');name.textContent=item.name||'Personnage';name.style.cssText='min-width:0';head.appendChild(name);
-      const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier';edit.setAttribute('aria-label','Modifier '+(item.name||'ce personnage'));edit.style.cssText='flex:0 0 auto;border:0;background:transparent;color:var(--r-muted);font:500 11px inherit;padding:3px 0;cursor:pointer;opacity:.8';edit.onclick=()=>readerMemoryEditCharacter(item.id);head.appendChild(edit);row.appendChild(head);panel.appendChild(row);
+      const edit=document.createElement('button');edit.type='button';edit.className='reader-memory-edit';edit.textContent='Modifier';edit.setAttribute('aria-label','Modifier '+(item.name||'ce personnage'));edit.onclick=()=>readerMemoryEditCharacter(item.id);head.appendChild(edit);row.appendChild(head);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun personnage consigné pour les pages déjà lues.');
   const formTitle=document.createElement('h3');formTitle.textContent='Ajouter un personnage';formTitle.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 6px;color:var(--r-ink)';panel.appendChild(formTitle);
