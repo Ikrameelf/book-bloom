@@ -405,7 +405,7 @@ body.reader-open{overflow:hidden}
 .reader-stage{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--r-bg);padding:0}
 .reader-opening{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--r-bg);color:var(--r-ink);font-family:'DM Sans',sans-serif;opacity:1;transition:opacity .38s ease}.reader-opening.is-leaving{opacity:0;pointer-events:none}.reader-opening-cover{width:min(58vw,300px);height:auto;aspect-ratio:2/3;border-radius:4px 9px 9px 4px;overflow:hidden;position:relative;background:var(--r-soft);box-shadow:0 24px 55px #0005,inset 5px 0 0 #ffffff25;transform-origin:left center;animation:readerCoverOpen .72s cubic-bezier(.2,.75,.25,1) both}.reader-opening-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 16%,#ffffff12 48%,#0002 100%);pointer-events:none}.reader-opening-cover img{width:100%;height:100%;object-fit:cover}.reader-opening-cover .kindle-cover-fallback{height:100%;display:flex;flex-direction:column;justify-content:center;padding:18px;text-align:center}.reader-opening-title{font:500 20px/1.3 'Playfair Display',serif;text-align:center;max-width:min(80vw,340px)}.reader-opening-author{font-size:12px;color:var(--r-muted);margin-top:-12px}@keyframes readerCoverOpen{0%{opacity:0;transform:perspective(900px) rotateY(-32deg) translateY(18px) scale(.92)}65%{opacity:1;transform:perspective(900px) rotateY(8deg) translateY(-3px) scale(1.02)}100%{opacity:1;transform:perspective(900px) rotateY(0) translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.reader-opening-cover{animation:none}}
 #readerEpub{position:absolute;top:52px;bottom:50px;left:50%;transform:translateX(-50%);width:min(820px,100%);height:auto;background:transparent}
-#readerEpub iframe{background:transparent!important;border:0;touch-action:pan-y}
+#readerEpub iframe{background:transparent!important;border:0;touch-action:none}
 #readerPdf{display:none;max-width:calc(100% - 34px);max-height:calc(100% - 108px);background:#fff;box-shadow:0 10px 38px #0003,0 0 0 1px #00000010;touch-action:pan-y}
 .reader-overlay[data-theme="dark"].pdf-mode #readerPdf{filter:invert(.88) hue-rotate(180deg) brightness(.92)}
 .reader-overlay.pdf-mode #readerPdf{display:block}
@@ -923,7 +923,7 @@ function readerInjectStyle(contents){
     const doc=contents?.document;if(!doc||!doc.head)return;
     let style=doc.getElementById('bb-kindle-style');
     if(!style){style=doc.createElement('style');style.id='bb-kindle-style';doc.head.appendChild(style)}
-    const css=readerStyleCSS();
+    const css=readerStyleCSS()+'\nhtml,body{touch-action:none!important;overscroll-behavior:none!important;-webkit-overflow-scrolling:auto!important}';
     if(style.textContent!==css)style.textContent=css;
   }catch(e){console.warn('Styles de lecture',e)}
 }
