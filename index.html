@@ -2829,9 +2829,22 @@ function renderReaderLibrary(){
   const continueHTML='<section class="kindle-continue" aria-label="Reprendre la lecture"><div class="kindle-continue-cover">'+readerDocCoverHTML(continueDoc)+'</div><div class="kindle-continue-copy"><small>Reprendre la lecture</small><h2>'+esc(continueDoc.title||'Sans titre')+'</h2><p>'+esc(continueDoc.author||'Auteur non renseigné')+(linked?' · '+esc(linked.title):'')+'</p><div class="kindle-continue-progress"><div style="width:'+pct+'%"></div></div><div class="kindle-continue-meta"><span>'+readerDocStatus(continueDoc)+'</span><span>'+esc(String(continueDoc.file_type||'epub').toUpperCase())+'</span></div></div><button class="btn" onclick="openReaderBook(\''+esc(continueDoc.id)+'\')">Lire</button></section>';
   const shelf=readerDocs.map(doc=>{
     const p=readerDocPercent(doc);
-    return'<article class="kindle-book"><button class="kindle-book-open" onclick="openReaderBook(\''+esc(doc.id)+'\')" aria-label="Lire '+esc(doc.title||'ce livre')+'"><div class="kindle-cover">'+readerDocCoverHTML(doc)+(p>0&&p<100?'<span class="kindle-cover-badge">'+p+' %</span>':'')+'</div><div class="kindle-book-title">'+esc(doc.title||'Sans titre')+'</div><div class="kindle-book-author">'+esc(doc.author||'Auteur non renseigné')+'</div><div class="kindle-mini-track"><i style="width:'+p+'%"></i></div><div class="kindle-book-meta"><span>'+readerDocStatus(doc)+'</span><span>'+esc(String(doc.file_type||'epub').toUpperCase())+'</span></div></button><button type="button" class="kindle-offline-btn" '+(readerOfflineDownloading.has(String(doc.id))?'disabled':'')+' onclick="readerOfflineIds.has(String(doc.id))?readerOfflineRemove(\''+esc(doc.id)+'\'):readerOfflineDownload(\''+esc(doc.id)+'\')">'+(readerOfflineIds.has(String(doc.id))?'✓ Disponible hors ligne':readerOfflineDownloading.has(String(doc.id))?'Téléchargement…':'↓ Télécharger')+'</button><button class="kindle-book-menu" onclick="event.stopPropagation();openReaderDocManager(\''+esc(doc.id)+'\')" aria-label="Gérer '+esc(doc.title||'ce document')+'" title="Gérer le document">⋯</button></article>';
+    return'<article class="kindle-book"><button class="kindle-book-open" onclick="openReaderBook(\''+esc(doc.id)+'\')" aria-label="Lire '+esc(doc.title||'ce livre')+'"><div class="kindle-cover">'+readerDocCoverHTML(doc)+(p>0&&p<100?'<span class="kindle-cover-badge">'+p+' %</span>':'')+'</div><div class="kindle-book-title">'+esc(doc.title||'Sans titre')+'</div><div class="kindle-book-author">'+esc(doc.author||'Auteur non renseigné')+'</div><div class="kindle-mini-track"><i style="width:'+p+'%"></i></div><div class="kindle-book-meta"><span>'+readerDocStatus(doc)+'</span><span>'+esc(String(doc.file_type||'epub').toUpperCase())+'</span></div></button><button type="button" class="kindle-offline-btn" data-offline-id="'+esc(doc.id)+'" data-offline-action="'+(readerOfflineIds.has(String(doc.id))?'remove':'download')+'" '+(readerOfflineDownloading.has(String(doc.id))?'disabled':'')+'>' +(readerOfflineIds.has(String(doc.id))?'✓ Disponible hors ligne':readerOfflineDownloading.has(String(doc.id))?'Téléchargement…':'↓ Télécharger')+'</button><button class="kindle-book-menu" onclick="event.stopPropagation();openReaderDocManager(\''+esc(doc.id)+'\')" aria-label="Gérer '+esc(doc.title||'ce document')+'" title="Gérer le document">⋯</button></article>';
   }).join('');
   host.innerHTML='<div class="kindle-continue-wrap">'+continueHTML+'</div><div class="kindle-shelf">'+shelf+'</div>';
+  // Attacher les actions hors ligne directement aux boutons nouvellement créés :
+  // cela évite les gestionnaires inline fragiles sur certains navigateurs Android.
+  host.querySelectorAll('.kindle-offline-btn').forEach(button=>{
+    button.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      const id=button.dataset.offlineId;
+      if(!id)return;
+      button.disabled=true;
+      const action=button.dataset.offlineAction;
+      const task=action==='remove'?readerOfflineRemove(id):readerOfflineDownload(id);
+      Promise.resolve(task).catch(error=>{console.error('Action hors ligne',error);toast('Impossible de lancer cette action. Réessaie.')}).finally(()=>{if(button.isConnected)button.disabled=false});
+    });
+  });
   if(stats){
     const totalSize=readerDocs.reduce((sum,d)=>sum+(Number(d.file_size)||0),0);
     const inProgress=readerDocs.filter(d=>{const p=readerDocPercent(d);return p>0&&p<100}).length;
