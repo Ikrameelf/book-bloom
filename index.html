@@ -1519,7 +1519,24 @@ async function renderReaderPdfPage(n,turn){
   const root=document.getElementById('readerPdfText'),target=root?.querySelector('[data-page="'+readerPdfPage+'"]');
   if(root){root.querySelectorAll('.reader-pdf-page').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.page)===readerPdfPage));}const originalRoot=document.getElementById('readerPdfOriginal');if(originalRoot)originalRoot.querySelectorAll('.reader-pdf-original-page').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.page)===readerPdfPage));
   if(target&&readerPdfScrollMode==='continuous')target.scrollIntoView({block:'start',behavior:turn?'smooth':'auto'});
-  const originalTarget=document.querySelector('#readerPdfOriginal .reader-pdf-original-page[data-page="'+readerPdfPage+'"]');if(originalTarget&&readerPdfViewMode==='original'&&readerPdfScrollMode==='continuous')originalTarget.scrollIntoView({block:'start',behavior:turn?'smooth':'auto'});
+  const originalTarget=document.querySelector('#readerPdfOriginal .reader-pdf-original-page[data-page="'+readerPdfPage+'"]');
+  if(originalTarget&&readerPdfViewMode==='original'){
+    if(typeof window.readerPdfOriginalObserver!=='undefined'&&window.readerPdfOriginalObserver)window.readerPdfOriginalObserver.unobserve(originalTarget);
+    if(originalTarget.dataset.rendered!=='1'&&readerPdfDoc){
+      const canvas=document.createElement('canvas');
+      const n=readerPdfPage;
+      const run=async()=>{try{
+        const page=await readerPdfDoc.getPage(n),scale=Number(originalTarget.dataset.renderScale)||1,dpr=Math.min(2,window.devicePixelRatio||1),viewport=page.getViewport({scale});
+        canvas.width=Math.ceil(viewport.width*dpr);canvas.height=Math.ceil(viewport.height*dpr);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';canvas.className='reader-pdf-original-canvas';
+        await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
+        const layer=document.createElement('div');layer.className='reader-pdf-original-text';const content=await page.getTextContent();
+        (content.items||[]).forEach(item=>{if(typeof item.str!=='string'||!item.str)return;const tx=window.pdfjsLib.Util.transform(viewport.transform,item.transform),fontSize=Math.max(1,Math.hypot(tx[2],tx[3])),span=document.createElement('span');span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-fontSize)+'px';span.style.fontSize=fontSize+'px';span.style.fontFamily='sans-serif';span.style.transform='scaleX('+Math.max(.1,Math.min(4,(Number(item.width)||1)*scale/Math.max(1,span.textContent.length*fontSize*.5)))+')';layer.appendChild(span)});
+        originalTarget.replaceChildren(canvas,layer);originalTarget.dataset.rendered='1';readerApplyPdfHighlights();
+      }catch(error){console.warn('Rendu de la page PDF '+n,error)}};
+      run();
+    }
+    if(readerPdfScrollMode==='continuous')originalTarget.scrollIntoView({block:'start',behavior:turn?'smooth':'auto'});
+  }
   const pct=Math.round(readerPdfPage/readerPdfDoc.numPages*100),label='Page '+readerPdfPage+' sur '+readerPdfDoc.numPages;
   updateReaderProgress(pct,readerTimeLeft(pct,readerPdfPage,readerPdfDoc.numPages));
   const pageLabel=document.getElementById('readerPageLabel');if(pageLabel)pageLabel.textContent=label;
@@ -2456,9 +2473,11 @@ async function openReaderPdf(doc,buffer){
   readerPdfViewMode=doc.reading_state?.pdfViewMode==='original'?'original':'flow';
   readerSaveTotalPages(readerPdfDoc.numPages,false);
   readerBindPdfGestures();
-  await readerBuildPdfFlow();
-  const flowRoot=document.getElementById('readerPdfText'),originalRoot=document.getElementById('readerPdfOriginal');if(flowRoot)flowRoot.hidden=readerPdfViewMode!=='flow';if(originalRoot)originalRoot.hidden=readerPdfViewMode!=='original';
+  const flowRoot=document.getElementById('readerPdfText'),originalRoot=document.getElementById('readerPdfOriginal');
+  if(flowRoot)flowRoot.hidden=readerPdfViewMode!=='flow';
+  if(originalRoot)originalRoot.hidden=readerPdfViewMode!=='original';
   if(readerPdfViewMode==='original')await readerBuildPdfOriginal();
+  else await readerBuildPdfFlow();
   await renderReaderPdfPage(readerPdfPage);
   readerApplyStyle();
   readerShowLoading('');
@@ -2466,24 +2485,45 @@ async function openReaderPdf(doc,buffer){
 async function readerBuildPdfOriginal(){
   const root=document.getElementById('readerPdfOriginal'),stage=document.getElementById('readerStage');if(!root||!readerPdfDoc)return;
   root.innerHTML='';
-  const available=Math.max(280,(stage?.clientWidth||window.innerWidth||360)-24),first=await readerPdfDoc.getPage(1),base=first.getViewport({scale:1});
-  const fitScale=Math.min(2,available/Math.max(1,base.width)),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(window.readerPdfOriginalObserver){window.readerPdfOriginalObserver.disconnect();window.readerPdfOriginalObserver=null}
+  const available=Math.max(280,(stage?.clientWidth||window.innerWidth||360)-24),first=await readerPdfDoc.getPage(1),base=first.getViewport({scale:1}),fitScale=Math.min(2,available/Math.max(1,base.width));
+  const dpr=Math.min(2,window.devicePixelRatio||1),pages=[];
   for(let n=1;n<=readerPdfDoc.numPages;n++){
-    const page=await readerPdfDoc.getPage(n),viewport=page.getViewport({scale:fitScale});
+    const page=n===1?first:await readerPdfDoc.getPage(n),viewport=page.getViewport({scale:fitScale});
     const wrap=document.createElement('article');wrap.className='reader-pdf-original-page';wrap.dataset.page=String(n);
     wrap.style.width=Math.ceil(viewport.width)+'px';wrap.style.height=Math.ceil(viewport.height)+'px';
-    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width*dpr);canvas.height=Math.ceil(viewport.height*dpr);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';canvas.className='reader-pdf-original-canvas';
-    const ctx=canvas.getContext('2d',{alpha:false});await page.render({canvasContext:ctx,viewport,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
-    const layer=document.createElement('div');layer.className='reader-pdf-original-text';
-    const content=await page.getTextContent();
-    (content.items||[]).forEach(item=>{
-      if(typeof item.str!=='string'||!item.str)return;
-      const tx=window.pdfjsLib.Util.transform(viewport.transform,item.transform),fontSize=Math.max(1,Math.hypot(tx[2],tx[3]));
-      const span=document.createElement('span');span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-fontSize)+'px';span.style.fontSize=fontSize+'px';span.style.fontFamily='sans-serif';span.style.transform='scaleX('+Math.max(.1,Math.min(4,(Number(item.width)||1)*fitScale/Math.max(1,span.textContent.length*fontSize*.5)))+')';layer.appendChild(span);
-    });
-    wrap.append(canvas,layer);root.appendChild(wrap);
+    wrap.dataset.renderScale=String(fitScale);wrap.dataset.renderDpr=String(dpr);
+    root.appendChild(wrap);pages.push(wrap);
   }
-  readerApplyPdfHighlights();
+  const renderPage=async wrap=>{
+    if(!wrap||wrap.dataset.rendered==='1'||wrap.dataset.rendering==='1')return;
+    wrap.dataset.rendering='1';
+    try{
+      const n=Number(wrap.dataset.page),page=await readerPdfDoc.getPage(n),viewport=page.getViewport({scale:Number(wrap.dataset.renderScale)||fitScale});
+      const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width*dpr);canvas.height=Math.ceil(viewport.height*dpr);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';canvas.className='reader-pdf-original-canvas';
+      const ctx=canvas.getContext('2d',{alpha:false});await page.render({canvasContext:ctx,viewport,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
+      const layer=document.createElement('div');layer.className='reader-pdf-original-text';
+      const content=await page.getTextContent();
+      (content.items||[]).forEach(item=>{
+        if(typeof item.str!=='string'||!item.str)return;
+        const tx=window.pdfjsLib.Util.transform(viewport.transform,item.transform),fontSize=Math.max(1,Math.hypot(tx[2],tx[3]));
+        const span=document.createElement('span');span.textContent=item.str;span.style.left=tx[4]+'px';span.style.top=(tx[5]-fontSize)+'px';span.style.fontSize=fontSize+'px';span.style.fontFamily='sans-serif';span.style.transform='scaleX('+Math.max(.1,Math.min(4,(Number(item.width)||1)*fitScale/Math.max(1,span.textContent.length*fontSize*.5)))+')';layer.appendChild(span);
+      });
+      wrap.replaceChildren(canvas,layer);wrap.dataset.rendered='1';
+      readerApplyPdfHighlights();
+    }catch(error){console.warn('Rendu de la page PDF '+wrap.dataset.page,error);wrap.dataset.renderError='1'}
+    finally{delete wrap.dataset.rendering}
+  };
+  if('IntersectionObserver' in window){
+    window.readerPdfOriginalObserver=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{if(entry.isIntersecting){renderPage(entry.target);window.readerPdfOriginalObserver?.unobserve(entry.target)}});
+    },{root:stage,rootMargin:'900px 0px'});
+    pages.forEach(page=>window.readerPdfOriginalObserver.observe(page));
+  }else{
+    pages.slice(0,Math.min(pages.length,4)).forEach(renderPage);
+  }
+  const current=pages[Math.max(0,Math.min(pages.length-1,readerPdfPage-1))];
+  if(current)await renderPage(current);
 }
 async function readerBuildPdfFlow(){
   const root=document.getElementById('readerPdfText');if(!root||!readerPdfDoc)return;
