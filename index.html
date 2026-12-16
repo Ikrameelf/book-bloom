@@ -2171,6 +2171,17 @@ function bbDetectPhone(){
     return (coarse||touch)&&small>0&&small<840;
   }catch(e){return false}
 }
+function readerEnsureFullscreen(overlay=document.getElementById('readerOverlay')){
+  if(!overlay||!overlay.classList.contains('open')||document.fullscreenElement||!overlay.requestFullscreen)return;
+  try{
+    let request;
+    try{request=overlay.requestFullscreen({navigationUI:'hide'})}catch(e){request=overlay.requestFullscreen()}
+    if(request?.catch)request.catch(async error=>{
+      console.info('Plein écran non disponible',error);
+      try{if(!document.fullscreenElement){const fallback=overlay.requestFullscreen();if(fallback?.catch)fallback.catch(()=>{})}}catch(e){}
+    });
+  }catch(e){console.info('Plein écran non disponible',e)}
+}
 async function openReaderBook(id){
   const doc=readerDocs.find(x=>String(x.id)===String(id));if(!doc)return;
   const previousMemoryOpen=doc.reading_state?.lastOpenedAt||doc.updated_at||null;
@@ -2189,7 +2200,7 @@ async function openReaderBook(id){
   const overlay=document.getElementById('readerOverlay');
   overlay.classList.add('open');overlay.classList.remove('pdf-mode','epub-mode','chrome-hidden');document.body.classList.add('reader-open');
   const linkedOpeningBook=books.find(b=>String(b.id)===String(doc.reading_state?.linkedBookId));const openingCover=linkedOpeningBook?.cover?'<img src="'+esc(linkedOpeningBook.cover)+'" alt="Couverture de '+esc(linkedOpeningBook.title||doc.title||'ce livre')+'">':readerDocCoverHTML(doc);const openingTitle=linkedOpeningBook?.title||doc.title||'Sans titre';const openingAuthor=linkedOpeningBook?.author||doc.author||'';const oldSplash=document.getElementById('readerOpening');if(oldSplash)oldSplash.remove();const splash=document.createElement('div');splash.id='readerOpening';splash.className='reader-opening';splash.innerHTML='<div class="reader-opening-cover">'+openingCover+'</div><div class="reader-opening-title">'+esc(openingTitle)+'</div><div class="reader-opening-author">'+esc(openingAuthor)+'</div>';document.getElementById('readerStage').appendChild(splash);
-  try{if(overlay.requestFullscreen&&!document.fullscreenElement){const fullscreenRequest=overlay.requestFullscreen({navigationUI:'hide'});if(fullscreenRequest?.catch)fullscreenRequest.catch(e=>console.info('Plein écran non disponible',e))}}catch(e){console.info('Plein écran non disponible',e)}
+  readerEnsureFullscreen(overlay);
   readerFitViewport();readerWatchViewport();
   readerShowLoading('');
   document.getElementById('readerNote').value=doc.reading_state?.note||'';
@@ -2268,6 +2279,10 @@ async function closeReader(){
   renderReaderLibrary();
   try{if(document.fullscreenElement&&document.exitFullscreen){const exitRequest=document.exitFullscreen();if(exitRequest?.catch)exitRequest.catch(e=>console.info('Sortie du plein écran',e))}}catch(e){console.info('Sortie du plein écran',e)}
 }
+document.addEventListener('pointerdown',()=>{
+  const overlay=document.getElementById('readerOverlay');
+  if(overlay?.classList.contains('open')&&!document.fullscreenElement)readerEnsureFullscreen(overlay);
+},true);
 function readerHandleKey(event){
   const overlay=document.getElementById('readerOverlay');if(!overlay?.classList.contains('open'))return;
   if(event.target.matches?.('input,textarea,select'))return;
