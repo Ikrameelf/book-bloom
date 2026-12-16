@@ -370,6 +370,7 @@ body.reader-open{overflow:hidden}
   -webkit-transform:translateZ(0);transform:translateZ(0)
 }
 .reader-overlay.open{display:flex}
+.reader-overlay.open:fullscreen,.reader-overlay.open:-webkit-full-screen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;border-radius:0!important}\n.reader-overlay.pdf-mode .reader-stage{width:100%;height:100%;min-height:0;flex:1 1 auto}\n.reader-overlay.pdf-mode #readerPdfText{min-height:100%}
 .reader-overlay[data-theme="sepia"]{--r-bg:#f4ead6;--r-paper:#f6eedd;--r-ink:#463a2b;--r-muted:#8a7861;--r-line:#e2d3b8;--r-soft:#ece0c8;--r-accent:#7a5b36;--r-shadow:0 18px 48px #4a382014}
 .reader-overlay[data-theme="dark"]{--r-bg:#1d1d1d;--r-paper:#232323;--r-ink:#dcd7cd;--r-muted:#99938a;--r-line:#363636;--r-soft:#2b2b2b;--r-accent:#a8b49c;--r-shadow:0 18px 48px #0006}
 .reader-overlay button{font-family:'DM Sans',sans-serif;transform:none}
@@ -2432,9 +2433,13 @@ async function readerBuildPdfFlow(){
     // Retire les folios imprimés isolés en haut ou en bas, sans toucher aux numéros du lecteur.
     const pageBox=page.view||[0,0,0,0],pageBottom=Number(pageBox[1]||0),pageTop=Number(pageBox[3]||0),pageHeight=Math.max(1,pageTop-pageBottom);
     const isFolio=line=>{
-      const value=line.parts.map(v=>v.text).join('').trim();
-      const nearEdge=(line.y-pageBottom)<pageHeight*.075||(pageTop-line.y)<pageHeight*.075;
-      return nearEdge&&/^(?:\d{1,4}|[ivxlcdm]{1,8})[.)-]?$/.test(value);
+      const raw=line.parts.map(v=>v.text).join('').replace(/\\s+/g,' ').trim();
+      const nearEdge=(line.y-pageBottom)<pageHeight*.12||(pageTop-line.y)<pageHeight*.12;
+      // Folios isolés, préfixés par « page », romains ou sous la forme « 4 / 180 ».
+      const numberOnly=/^(?:(?:page|p\\.?|folio)\\s*)?[-–—·]*\\s*(?:\\d{1,4}|[ivxlcdm]{1,8})\\s*[.)-]*$/i.test(raw);
+      const fraction=/^[-–—·]*\\s*\\d{1,4}\\s*[/|]\\s*\\d{1,4}\\s*[-–—·]*$/.test(raw);
+      const spacedDigits=/^\\d(?:[\\s.-]*\\d){0,3}$/.test(raw);
+      return nearEdge&&(numberOnly||fraction||spacedDigits);
     };
     const visibleLines=lines.filter(line=>!isFolio(line));
     const article=document.createElement('article');article.className='reader-pdf-page';article.dataset.page=String(n);
