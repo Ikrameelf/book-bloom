@@ -553,6 +553,9 @@ body.reader-open{overflow:hidden}
 .reader-tools-panel.above:before{top:auto;bottom:-5px;border:0;border-right:1px solid var(--r-line);border-bottom:1px solid var(--r-line);border-radius:0 0 2px 0}
 .reader-tools-panel.has-result{flex-wrap:wrap;width:min(348px,calc(100vw - 14px));border-radius:16px;padding:5px 5px 7px}
 .reader-tool-btn{display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;border:0;border-radius:50%;background:transparent;color:var(--r-ink);transition:background .15s}
+.reader-tool-highlight-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;flex:0 0 auto;border:0;border-radius:999px;background:var(--r-accent);color:#fff;font:600 12px/1 "DM Sans",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 1px 3px #0002}
+.reader-tool-highlight-primary svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.reader-tool-highlight-primary:active{transform:scale(.96)}
 .reader-tool-btn:hover{background:var(--r-soft)}
 .reader-tool-btn:active{transform:scale(.94)}
 .reader-tool-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -756,6 +759,7 @@ html.bb-phone .page.active{animation:none}
 </div>
 <div class="reader-tools-panel" id="readerToolsPanel" hidden role="toolbar" aria-label="Actions sur la sélection">
 <button class="reader-tool-btn" id="readerRemoveHighlightBtn" onclick="unhighlightReaderSelection()" aria-label="Supprimer le surlignage" title="Supprimer le surlignage" hidden>✕</button>
+<button class="reader-tool-highlight-primary" onclick="highlightReaderSelection('yellow')" aria-label="Surligner en jaune" title="Surligner rapidement en jaune"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6 20.4 8.6 10.6 18.4H5.6v-5z"/><path d="M4 21h16"/></svg><span>Surligner</span></button>
 <button class="reader-tool-btn" onclick="readerToggleHighlightPalette()" aria-label="Choisir une couleur de surlignage" title="Couleurs de surlignage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6 20.4 8.6 10.6 18.4H5.6v-5z"/><path d="M4 21h16"/></svg></button><div id="readerHighlightPalette" class="reader-highlight-palette" hidden></div>
 <button class="reader-tool-btn" onclick="readerLookup('definition')" aria-label="Chercher dans le dictionnaire" title="Dictionnaire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.6A2.6 2.6 0 0 1 6.6 3H19v15.4H6.6A2.6 2.6 0 0 0 4 21z"/><path d="M4 5.6V21"/><path d="M8.4 7.6h6.6"/></svg></button>
 <button class="reader-tool-btn" onclick="readerLookup('translate')" aria-label="Traduire la sélection" title="Traduire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h8"/><path d="M8 3.4v1.6"/><path d="M10.4 5c-.6 4-2.6 6.4-6.4 7.6"/><path d="M5.6 8.4c1 2 2.6 3.4 4.6 4.2"/><path d="M12.6 20.6 16.6 10l4 10.6"/><path d="M14 17.2h5.2"/></svg></button>
