@@ -453,7 +453,7 @@ body.reader-open{overflow:hidden}
 .reader-overlay.pdf-mode[data-pdf-view="original"][data-pdf-scroll="page"] .reader-pdf-original-page.is-current{display:block}
 
 .reader-pdf-original[hidden]{display:none!important}
-.reader-pdf-original-page{position:relative;margin:0 auto 18px;background:#fff;box-shadow:0 3px 18px #0003;overflow:hidden;max-width:calc(100vw - 24px)}
+.reader-pdf-original-page{position:relative;margin:0 auto 18px;background:#fff;box-shadow:0 3px 18px #0003;overflow:hidden;max-width:none}
 .reader-pdf-original-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .reader-pdf-original-text{position:absolute;inset:0;color:transparent;user-select:text;-webkit-user-select:text;overflow:hidden}
 .reader-pdf-original-text span{position:absolute;white-space:pre;line-height:1;transform-origin:left top;color:transparent;cursor:text}
@@ -2486,7 +2486,7 @@ async function readerBuildPdfOriginal(){
   const root=document.getElementById('readerPdfOriginal'),stage=document.getElementById('readerStage');if(!root||!readerPdfDoc)return;
   root.innerHTML='';
   if(window.readerPdfOriginalObserver){window.readerPdfOriginalObserver.disconnect();window.readerPdfOriginalObserver=null}
-  const availableWidth=Math.max(1,(stage?.clientWidth||window.innerWidth||360)-24),availableHeight=Math.max(1,(stage?.clientHeight||window.innerHeight||640)-24),first=await readerPdfDoc.getPage(1),base=first.getViewport({scale:1}),fitScale=Math.min(2,availableWidth/Math.max(1,base.width),availableHeight/Math.max(1,base.height));
+  const availableWidth=Math.max(1,stage?.clientWidth||window.innerWidth||360),availableHeight=Math.max(1,stage?.clientHeight||window.innerHeight||640),first=await readerPdfDoc.getPage(1),base=first.getViewport({scale:1}),fitScale=Math.min(availableWidth/Math.max(1,base.width),availableHeight/Math.max(1,base.height));
   const dpr=Math.min(2,window.devicePixelRatio||1),pages=[];
   for(let n=1;n<=readerPdfDoc.numPages;n++){
     const page=n===1?first:await readerPdfDoc.getPage(n),viewport=page.getViewport({scale:fitScale});
