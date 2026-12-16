@@ -2169,8 +2169,43 @@ function noteReaderSelection(){
   readerToast('Passage ajouté à ta note.');
 }
 function setReaderHeaderFromDoc(doc){setReaderHeader(doc,doc.title,doc.author)}
+async function readerSanitizeEpubNavigation(buffer){
+  if(!window.JSZip||typeof DOMParser==='undefined'||typeof XMLSerializer==='undefined')return buffer;
+  try{
+    const zip=await JSZip.loadAsync(buffer);
+    const containerFile=zip.file('META-INF/container.xml');
+    if(!containerFile)return buffer;
+    const containerText=await containerFile.async('text');
+    const containerXml=new DOMParser().parseFromString(containerText,'application/xml');
+    const rootfile=containerXml.querySelector('rootfile[full-path]');
+    const opfPath=rootfile?.getAttribute('full-path');
+    if(!opfPath)return buffer;
+    const opfFile=zip.file(opfPath);if(!opfFile)return buffer;
+    const opfText=await opfFile.async('text');
+    const opfXml=new DOMParser().parseFromString(opfText,'application/xml');
+    const tocId=opfXml.querySelector('spine')?.getAttribute('toc');
+    let tocItem=tocId?Array.from(opfXml.getElementsByTagName('item')).find(item=>item.getAttribute('id')===tocId):null;
+    if(!tocItem)tocItem=Array.from(opfXml.getElementsByTagName('item')).find(item=>(item.getAttribute('media-type')||'').toLowerCase()==='application/x-dtbncx+xml');
+    const tocHref=tocItem?.getAttribute('href');if(!tocHref)return buffer;
+    const tocPath=new URL(tocHref,'https://book-bloom.invalid/'+opfPath).pathname.slice(1);
+    const tocFile=zip.file(tocPath);if(!tocFile)return buffer;
+    const tocText=await tocFile.async('text');
+    const tocXml=new DOMParser().parseFromString(tocText,'application/xml');
+    if(tocXml.querySelector('parsererror'))return buffer;
+    let removed=0;
+    Array.from(tocXml.getElementsByTagName('navPoint')).reverse().forEach(point=>{
+      const content=Array.from(point.children).find(child=>(child.localName||child.nodeName.split(':').pop()).toLowerCase()==='content');
+      if(!content||!content.getAttribute('src')?.trim()){point.parentNode?.removeChild(point);removed++}
+    });
+    if(!removed)return buffer;
+    zip.file(tocPath,new XMLSerializer().serializeToString(tocXml));
+    console.warn('EPUB : entrées NCX invalides ignorées',removed);
+    return await zip.generateAsync({type:'arraybuffer'});
+  }catch(error){console.warn('Nettoyage de la navigation EPUB ignoré',error);return buffer}
+}
 async function openReaderEpub(doc,buffer){
   if(!window.ePub)throw Error('Le moteur EPUB ne s’est pas chargé. Vérifie ta connexion.');
+  buffer=await readerSanitizeEpubNavigation(buffer);
   readerBook=window.ePub(buffer);
   readerFitViewport();
   const host=document.getElementById('readerEpub'),stage=document.getElementById('readerStage');
