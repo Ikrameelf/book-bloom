@@ -395,6 +395,16 @@ body.reader-open{overflow:hidden}
 .reader-heading small{font:400 10px/1.2 'DM Sans';letter-spacing:.03em;color:var(--r-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reader-heading small[hidden]{display:none!important}
 .reader-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+@media(max-width:650px){
+  .reader-topbar{gap:2px;padding-left:5px;padding-right:5px;min-height:48px}
+  .reader-topbar>.reader-iconbtn{width:34px;height:38px;flex:0 0 34px}
+  .reader-heading{flex:1 1 0;min-width:0;padding:0}
+  .reader-heading strong{font-size:10px}
+  .reader-heading small{font-size:9px}
+  .reader-actions{flex:0 0 auto;gap:0}
+  .reader-actions .reader-iconbtn{width:34px;height:38px;flex:0 0 34px}
+  .reader-actions .reader-iconbtn.aa{display:grid!important;visibility:visible!important;opacity:1!important;font-size:15px}
+}
 
 /* Ruban de signet, comme le petit marque-page Kindle */
 .reader-bookmark-flag{position:absolute;top:0;right:26px;width:21px;height:29px;z-index:22;background:#a94442;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);box-shadow:0 2px 6px #0002;display:none;pointer-events:none}
@@ -1333,6 +1343,7 @@ function readerShowWordAtPoint(doc,contents,x,y){
 function readerBindGestures(doc,width,contents){
   if(!doc||!doc.body||doc.__bbReaderBound)return;doc.__bbReaderBound=true;
   const body=doc.body,win=doc.defaultView||window;
+  const isIOS=/iPad|iPhone|iPod/.test(win.navigator?.platform||'')||(win.navigator?.maxTouchPoints>1&&/Mac/.test(win.navigator?.platform||''));
   // iOS Safari ignore les gestes d'une iframe si la page hôte n'écoute aucun toucher.
   if(!window.__bbReaderHostTouch){
     window.__bbReaderHostTouch=true;
@@ -1388,14 +1399,14 @@ function readerBindGestures(doc,width,contents){
   body.addEventListener('touchstart',event=>{
     const t=event.changedTouches?.[0];if(!t)return;
     begin(t.clientX,t.clientY,t.identifier);
-    if(!ignoreTarget(event.target)&&!cleanSelection())armLongPress(t.clientX,t.clientY);
+    if(!isIOS&&!ignoreTarget(event.target)&&!cleanSelection())armLongPress(t.clientX,t.clientY);
   },{passive:true,capture:true});
   body.addEventListener('touchmove',event=>{
     if(!startTime)return;
     const t=getTouch(event);if(!t)return;
     const dx=t.clientX-startX,dy=t.clientY-startY;
     if(Math.hypot(dx,dy)>10)cancelLong();
-    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.1&&event.cancelable)event.preventDefault();
+    if(!cleanSelection()&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.1&&event.cancelable)event.preventDefault();
   },{passive:false,capture:true});
   body.addEventListener('touchend',event=>{const t=getTouch(event);if(t)finish(t.clientX,t.clientY)},{passive:true,capture:true});
   body.addEventListener('touchcancel',()=>reset(),{passive:true,capture:true});
@@ -1403,7 +1414,7 @@ function readerBindGestures(doc,width,contents){
     if(event.pointerType==='touch'){
       if(Date.now()-lastTouch<600)return;
       begin(event.clientX,event.clientY,event.pointerId);
-      if(!ignoreTarget(event.target)&&!cleanSelection())armLongPress(event.clientX,event.clientY);
+      if(!isIOS&&!ignoreTarget(event.target)&&!cleanSelection())armLongPress(event.clientX,event.clientY);
       return;
     }
     if(event.button!==0)return;
@@ -1426,7 +1437,7 @@ function readerBindSelectionEvents(contents){
   let timerA=null,timerB=null;
   if(!doc.__bbContextMenuBound){
     doc.__bbContextMenuBound=true;
-    doc.addEventListener('contextmenu',event=>{event.preventDefault()},true);
+    doc.addEventListener('contextmenu',event=>{if(!isIOS)event.preventDefault()},true);
   }
   const check=delay=>{
     clearTimeout(timerA);clearTimeout(timerB);
