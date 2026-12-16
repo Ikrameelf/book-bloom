@@ -967,8 +967,7 @@ function readerStyleCSS(){
     'body img,body svg,body image{max-width:100%!important;height:auto!important}',
     'body hr{border:0;border-top:1px solid '+c.sel+'!important;margin:1.2em 0!important}',
     '::selection{background:'+c.sel+'!important;color:'+c.fg+'!important}',
-    'html,body,body *{-webkit-touch-callout:none!important}',
-    'body{-webkit-user-select:text!important;user-select:text!important}',
+    'body,body *{-webkit-user-select:text!important;user-select:text!important}',
     'a,button{-webkit-touch-callout:none!important}'
   ].join('\n');
 }
@@ -1434,6 +1433,7 @@ function readerBindGestures(doc,width,contents){
 function readerBindSelectionEvents(contents){
   const doc=contents?.document;if(!doc||doc.__bbSelectionBound)return;doc.__bbSelectionBound=true;
   const body=doc.body||doc.documentElement,win=doc.defaultView||window;
+  const isIOS=/iPad|iPhone|iPod/.test(win.navigator?.platform||'')||(win.navigator?.maxTouchPoints>1&&/Mac/.test(win.navigator?.platform||''));
   let timerA=null,timerB=null;
   if(!doc.__bbContextMenuBound){
     doc.__bbContextMenuBound=true;
