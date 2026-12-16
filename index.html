@@ -426,6 +426,11 @@ body.reader-open{overflow:hidden}
 .reader-overlay.pdf-mode #readerEpub{display:none}
 .reader-overlay.epub-mode #readerPdf{display:none}
 
+
+/* Lecture PDF confortable : page à largeur lisible, défilement vertical */
+.reader-overlay.pdf-mode .reader-stage{overflow-x:hidden;overflow-y:auto;align-items:flex-start;justify-content:center;padding:0 0 56px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.reader-overlay.pdf-mode #readerPdf{flex:0 0 auto;max-width:calc(100% - 24px);max-height:none;height:auto;margin:14px auto 28px;object-fit:contain}
+.reader-overlay.pdf-mode .reader-loading{position:fixed}
 /* Zones de tourne-page : discrets chevrons au survol, actifs pour EPUB et PDF */
 .reader-edge{position:absolute;top:50px;bottom:50px;width:min(34px,6vw);z-index:8;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--r-muted);font-size:23px;opacity:0;transition:opacity .2s,background .2s;pointer-events:auto}
 .reader-edge:hover,.reader-edge:focus-visible{opacity:.55;background:linear-gradient(90deg,#0000000c,transparent)}
@@ -1424,14 +1429,17 @@ async function renderReaderPdfPage(n,turn){
   readerPdfPage=Math.max(1,Math.min(readerPdfDoc.numPages,Number(n)||1));
   const page=await readerPdfDoc.getPage(readerPdfPage);
   const stage=document.getElementById('readerStage'),canvas=document.getElementById('readerPdf');
-  const maxWidth=Math.max(220,(stage?.clientWidth||800)-34);
-  const maxHeight=Math.max(240,(stage?.clientHeight||900)-108);
+  const maxWidth=Math.max(260,(stage?.clientWidth||800)-24);
   const base=page.getViewport({scale:1});
-  const scale=Math.min(maxWidth/base.width,maxHeight/base.height);
+  // Les PDF gardent leur mise en page fixe : on privilégie la largeur,
+  // puis on laisse défiler verticalement les pages trop hautes.
+  const scale=maxWidth/base.width;
   const view=page.getViewport({scale});
   const dpr=Math.min(2.5,window.devicePixelRatio||1);
   canvas.width=Math.round(view.width*dpr);canvas.height=Math.round(view.height*dpr);
   canvas.style.width=Math.round(view.width)+'px';canvas.style.height=Math.round(view.height)+'px';
+  canvas.style.maxWidth='calc(100% - 24px)';
+  if(stage)stage.scrollTop=0;
   await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale:scale*dpr})}).promise;
   const pct=Math.round(readerPdfPage/readerPdfDoc.numPages*100);
   const label='Page '+readerPdfPage+' sur '+readerPdfDoc.numPages;
