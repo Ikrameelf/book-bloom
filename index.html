@@ -447,6 +447,11 @@ body.reader-open{overflow:hidden}
 
 .reader-overlay.pdf-mode[data-pdf-view="original"] .reader-stage{display:block;overflow:auto;padding:0 0 70px;-webkit-overflow-scrolling:touch}
 .reader-pdf-original{width:100%;padding:16px 0 80px;overflow:visible}
+.reader-overlay.pdf-mode[data-pdf-view="original"][data-pdf-scroll="page"] .reader-stage{overflow:hidden}
+.reader-overlay.pdf-mode[data-pdf-view="original"][data-pdf-scroll="page"] .reader-pdf-original{height:100%;padding:0;display:flex;justify-content:center;align-items:center}
+.reader-overlay.pdf-mode[data-pdf-view="original"][data-pdf-scroll="page"] .reader-pdf-original-page{display:none;margin:0;max-height:100%;max-width:100%}
+.reader-overlay.pdf-mode[data-pdf-view="original"][data-pdf-scroll="page"] .reader-pdf-original-page.is-current{display:block}
+
 .reader-pdf-original[hidden]{display:none!important}
 .reader-pdf-original-page{position:relative;margin:0 auto 18px;background:#fff;box-shadow:0 3px 18px #0003;overflow:hidden;max-width:none}
 .reader-pdf-original-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -1512,7 +1517,7 @@ async function renderReaderPdfPage(n,turn){
   if(turn)readerPlayTurn(turn);
   readerPdfPage=Math.max(1,Math.min(readerPdfDoc.numPages,Number(n)||1));
   const root=document.getElementById('readerPdfText'),target=root?.querySelector('[data-page="'+readerPdfPage+'"]');
-  if(root){root.querySelectorAll('.reader-pdf-page').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.page)===readerPdfPage));}
+  if(root){root.querySelectorAll('.reader-pdf-page').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.page)===readerPdfPage));}const originalRoot=document.getElementById('readerPdfOriginal');if(originalRoot)originalRoot.querySelectorAll('.reader-pdf-original-page').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.page)===readerPdfPage));
   if(target&&readerPdfScrollMode==='continuous')target.scrollIntoView({block:'start',behavior:turn?'smooth':'auto'});
   const originalTarget=document.querySelector('#readerPdfOriginal .reader-pdf-original-page[data-page="'+readerPdfPage+'"]');if(originalTarget&&readerPdfViewMode==='original'&&readerPdfScrollMode==='continuous')originalTarget.scrollIntoView({block:'start',behavior:turn?'smooth':'auto'});
   const pct=Math.round(readerPdfPage/readerPdfDoc.numPages*100),label='Page '+readerPdfPage+' sur '+readerPdfDoc.numPages;
