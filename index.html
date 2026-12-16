@@ -458,7 +458,7 @@ body.reader-open{overflow:hidden}
 .reader-pdf-original-text{position:absolute;inset:0;color:transparent;user-select:text;-webkit-user-select:text;overflow:hidden}
 .reader-pdf-original-text span{position:absolute;white-space:pre;line-height:1;transform-origin:left top;color:transparent;cursor:text}
 .reader-pdf-original-text ::selection{background:#83a9e877;color:transparent}
-.reader-pdf-highlight-overlay{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.reader-pdf-highlight-overlay{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .reader-pdf-highlight-overlay span{position:absolute;border-radius:2px;mix-blend-mode:multiply;opacity:.48}
 .reader-overlay.pdf-mode[data-pdf-view="original"] #readerPdfText{display:none!important}
 .reader-overlay.pdf-mode[data-pdf-view="original"] .reader-edge{z-index:20}
@@ -1054,7 +1054,7 @@ async function readerOfflineRemove(id){
   try{await readerOfflineDelete(id);readerOfflineIds.delete(String(id));renderReaderLibrary();toast('Copie hors ligne retirée. Le livre cloud est conservé.')}catch(e){toast('Impossible de retirer la copie locale.')}
 }
 let readerDocs=[], readerCurrent=null, readerBook=null, readerRendition=null, readerPdfDoc=null, readerPdfPage=1, readerPdfScale=1.25, readerSaveTimer=null, readerFontSize=100;
-let readerProgressPercent=0, readerSelectedText='', readerSelectedCfi='', readerLocationsTotal=0, readerCurrentCfi='', readerCurrentHref='', readerToc=[], readerChromeTimer=null, readerLastGesture=0, readerLastTurn=0, readerTurnTimer=null, readerResizeTimer=null, readerLayoutTimer=null, readerSelectionKey='';
+let readerProgressPercent=0, readerSelectedText='', readerSelectedCfi='', readerPdfSelectionRects=[], readerLocationsTotal=0, readerCurrentCfi='', readerCurrentHref='', readerToc=[], readerChromeTimer=null, readerLastGesture=0, readerLastTurn=0, readerTurnTimer=null, readerResizeTimer=null, readerLayoutTimer=null, readerSelectionKey='';
 let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.5', readerMargins='narrow', readerJustify=true, readerPdfScrollMode='continuous', readerPdfViewMode='flow';
 
 function readerThemeColors(theme){
@@ -1749,7 +1749,7 @@ function readerBindPdfGestures(){
   const stage=document.getElementById('readerStage');if(!stage||stage.dataset.bbPdfBound)return;stage.dataset.bbPdfBound='1';
   let startX=0,startY=0,startTime=0,scrollSaveTimer=0,selectionTimer=0;
   const textRoot=document.getElementById('readerPdfText');
-  const reportSelection=()=>{clearTimeout(selectionTimer);selectionTimer=setTimeout(()=>{const sel=window.getSelection?.(),text=String(sel?.toString?.()||'').replace(/\\s+/g,' ').trim();if(!text||!(textRoot?.contains(sel?.anchorNode)||document.getElementById('readerPdfOriginal')?.contains(sel?.anchorNode)))return;const page=sel.anchorNode?.parentElement?.closest?.('.reader-pdf-page,.reader-pdf-original-page')?.dataset.page||readerPdfPage;readerPdfPage=Number(page)||readerPdfPage;readerSelectedCfi='pdf:'+readerPdfPage+':'+text.slice(0,80);showReaderSelection(text,readerSelectedCfi,{window,document});if(readerPdfViewMode==='original'&&sel.rangeCount){const rect=sel.getRangeAt(0).getBoundingClientRect(),panel=document.getElementById('readerToolsPanel');if(panel&&rect&&(rect.width||rect.height)){panel.__bbAnchor={top:rect.top,bottom:rect.bottom};panel.__bbCenter=rect.left+rect.width/2;placeReaderToolsPanel()}}const remove=document.getElementById('readerRemoveHighlightBtn');if(remove)remove.hidden=!readerPdfHighlightList().some(item=>item.page===readerPdfPage&&item.text===text);},120)};
+  const reportSelection=()=>{clearTimeout(selectionTimer);selectionTimer=setTimeout(()=>{const sel=window.getSelection?.(),text=String(sel?.toString?.()||'').replace(/\s+/g,' ').trim();if(!text||!(textRoot?.contains(sel?.anchorNode)||document.getElementById('readerPdfOriginal')?.contains(sel?.anchorNode)))return;const pageEl=sel.anchorNode?.parentElement?.closest?.('.reader-pdf-page,.reader-pdf-original-page'),page=pageEl?.dataset.page||readerPdfPage;readerPdfPage=Number(page)||readerPdfPage;readerSelectedCfi='pdf:'+readerPdfPage+':'+text.slice(0,80);readerPdfSelectionRects=[];if(readerPdfViewMode==='original'&&sel.rangeCount&&pageEl){const bounds=pageEl.getBoundingClientRect();readerPdfSelectionRects=Array.from(sel.getRangeAt(0).getClientRects()).filter(r=>r.width>0&&r.height>0).map(r=>({x:(r.left-bounds.left)/bounds.width,y:(r.top-bounds.top)/bounds.height,w:r.width/bounds.width,h:r.height/bounds.height})).filter(r=>r.x<1&&r.y<1&&r.x+r.w>0&&r.y+r.h>0)}showReaderSelection(text,readerSelectedCfi,{window,document});if(readerPdfViewMode==='original'&&sel.rangeCount){const rect=sel.getRangeAt(0).getBoundingClientRect(),panel=document.getElementById('readerToolsPanel');if(panel&&rect&&(rect.width||rect.height)){panel.__bbAnchor={top:rect.top,bottom:rect.bottom};panel.__bbCenter=rect.left+rect.width/2;placeReaderToolsPanel()}}const remove=document.getElementById('readerRemoveHighlightBtn');if(remove)remove.hidden=!readerPdfHighlightList().some(item=>item.page===readerPdfPage&&item.text===text);},120)};
   document.addEventListener('selectionchange',reportSelection);
   stage.addEventListener('mouseup',reportSelection,{passive:true});
   stage.addEventListener('touchend',()=>setTimeout(reportSelection,180),{passive:true});
@@ -2179,6 +2179,7 @@ function readerPdfHighlightList(){
 function readerApplyPdfHighlights(){
   if(!readerCurrent)return;
   const root=document.getElementById('readerPdfText'),originalRoot=document.getElementById('readerPdfOriginal');
+  originalRoot?.querySelectorAll('.reader-pdf-highlight-overlay').forEach(el=>el.remove());
   readerPdfHighlightList().forEach(item=>{
     const article=root?.querySelector('.reader-pdf-page[data-page="'+Number(item.page)+'"]');
     if(article&&item.text){
@@ -2200,11 +2201,7 @@ function readerApplyPdfHighlights(){
 function highlightReaderSelection(colorId='yellow'){
   if(readerPdfDoc&&readerSelectedText&&readerCurrent){
     const list=readerPdfHighlightList(),page=Number(readerPdfPage)||1,text=readerSelectedText.trim();
-    let rects=[];
-    if(readerPdfViewMode==='original'){
-      const selection=window.getSelection?.(),range=selection?.rangeCount?selection.getRangeAt(0):null,pageEl=document.querySelector('#readerPdfOriginal .reader-pdf-original-page[data-page="'+page+'"]');
-      if(range&&pageEl){const bounds=pageEl.getBoundingClientRect();rects=Array.from(range.getClientRects()).filter(r=>r.width>0&&r.height>0).map(r=>({x:(r.left-bounds.left)/bounds.width,y:(r.top-bounds.top)/bounds.height,w:r.width/bounds.width,h:r.height/bounds.height})).filter(r=>r.x<1&&r.y<1&&r.x+r.w>0&&r.y+r.h>0)}
-    }
+    const rects=readerPdfViewMode==='original'?readerPdfSelectionRects.slice():[];
     if(!list.some(item=>item.page===page&&item.text===text)){list.push({page,text,color:colorId,rects,createdAt:new Date().toISOString()});readerApplyPdfHighlights();scheduleReaderSave();readerToast('Passage surligné.')}else readerToast('Ce passage est déjà surligné.');
     closeReaderTools();return;
   }
