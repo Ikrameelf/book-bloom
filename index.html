@@ -1233,33 +1233,27 @@ function readerBindGestures(doc,width){
     const w=doc.defaultView?.innerWidth||width||1,ratio=event.clientX/w;
     if(ratio>=.2&&ratio<=.8)toggleReaderChrome();
   });
-  let startX=0,startY=0,startTime=0,horizontalSwipe=false;
-  const beginSwipe=(x,y)=>{startX=x;startY=y;startTime=Date.now();horizontalSwipe=false};
+  let startX=0,startY=0,startTime=0,horizontalSwipe=false,touchId=null;
+  const beginSwipe=(x,y,id=null)=>{startX=x;startY=y;startTime=Date.now();horizontalSwipe=false;touchId=id};
+  const getTouch=event=>{const list=event.changedTouches||event.touches;if(!list)return null;for(let i=0;i<list.length;i++)if(touchId===null||list[i].identifier===touchId)return list[i];return null};
   const finishSwipe=(x,y)=>{
-    if(!startTime)return;const dx=x-startX,dy=y-startY,dt=Date.now()-startTime;startTime=0;
-    if(dt>1200||Math.abs(dx)<32||Math.abs(dx)<Math.abs(dy)*1.15)return;
+    if(!startTime)return;const dx=x-startX,dy=y-startY,dt=Date.now()-startTime;startTime=0;touchId=null;
+    if(dt>1800||Math.abs(dx)<22||Math.abs(dx)<Math.abs(dy)*1.05)return;
     if(cleanSelection()||readerToolsOpen())return;
     readerLastGesture=Date.now();if(dx<0)readerNext();else readerPrev();
   };
-  doc.addEventListener('touchstart',event=>{const t=event.changedTouches?.[0];if(t)beginSwipe(t.clientX,t.clientY)},{passive:true});
+  doc.addEventListener('touchstart',event=>{const t=event.changedTouches?.[0];if(t)beginSwipe(t.clientX,t.clientY,t.identifier)},{passive:true,capture:true});
   doc.addEventListener('touchmove',event=>{
     if(!startTime||cleanSelection()||readerToolsOpen())return;
-    const t=event.changedTouches?.[0];if(!t)return;
-    const dx=t.clientX-startX,dy=t.clientY-startY;
-    if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.15)horizontalSwipe=true;
+    const t=getTouch(event);if(!t)return;const dx=t.clientX-startX,dy=t.clientY-startY;
+    if(Math.abs(dx)>7&&Math.abs(dx)>Math.abs(dy)*1.05)horizontalSwipe=true;
     if(horizontalSwipe&&event.cancelable)event.preventDefault();
-  },{passive:false});
-  doc.addEventListener('touchend',event=>{const t=event.changedTouches?.[0];if(t)finishSwipe(t.clientX,t.clientY)},{passive:true});
-  doc.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='mouse'&&event.button!==0)return;
-    if(readerToolsOpen()){
-      readerLastGesture=Date.now();
-      closeReaderTools();
-      try{doc.getSelection()?.removeAllRanges()}catch(e){}
-    }
-    beginSwipe(event.clientX,event.clientY);
-  });
-  doc.addEventListener('pointerup',event=>{finishSwipe(event.clientX,event.clientY)});
+  },{passive:false,capture:true});
+  doc.addEventListener('touchend',event=>{const t=getTouch(event);if(t)finishSwipe(t.clientX,t.clientY)},{passive:true,capture:true});
+  doc.addEventListener('touchcancel',()=>{startTime=0;touchId=null},{passive:true,capture:true});
+  doc.addEventListener('pointerdown',event=>{if(event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;if(readerToolsOpen()){readerLastGesture=Date.now();closeReaderTools();try{doc.getSelection()?.removeAllRanges()}catch(e){}}beginSwipe(event.clientX,event.clientY)});
+  doc.addEventListener('pointerup',event=>{if(event.pointerType!=='touch')finishSwipe(event.clientX,event.clientY)});
+
 }
 function readerBindSelectionEvents(contents){
   const doc=contents?.document;if(!doc||doc.__bbSelectionBound)return;doc.__bbSelectionBound=true;
@@ -1295,13 +1289,17 @@ function readerBindPdfGestures(){
     const rect=stage.getBoundingClientRect(),ratio=(event.clientX-rect.left)/Math.max(1,rect.width);
     if(ratio>=.2&&ratio<=.8)toggleReaderChrome();
   });
-  const begin=(x,y)=>{startX=x;startY=y;startTime=Date.now()};
-  const finish=(x,y)=>{if(!startTime)return;const dx=x-startX,dy=y-startY,dt=Date.now()-startTime;startTime=0;if(dt>1100||Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.25)return;readerLastGesture=Date.now();if(dx<0)readerNext();else readerPrev()};
+  let touchId=null,horizontal=false;
+  const begin=(x,y,id=null)=>{startX=x;startY=y;startTime=Date.now();touchId=id;horizontal=false};
+  const getTouch=event=>{const list=event.changedTouches||event.touches;if(!list)return null;for(let i=0;i<list.length;i++)if(touchId===null||list[i].identifier===touchId)return list[i];return null};
+  const finish=(x,y)=>{if(!startTime)return;const dx=x-startX,dy=y-startY,dt=Date.now()-startTime;startTime=0;touchId=null;if(dt>1800||Math.abs(dx)<22||Math.abs(dx)<Math.abs(dy)*1.05)return;readerLastGesture=Date.now();if(dx<0)readerNext();else readerPrev()};
   stage.style.touchAction='pan-y';
-  stage.addEventListener('touchstart',event=>{const t=event.changedTouches?.[0];if(t)begin(t.clientX,t.clientY)},{passive:true});
-  stage.addEventListener('touchend',event=>{const t=event.changedTouches?.[0];if(t)finish(t.clientX,t.clientY)},{passive:true});
-  stage.addEventListener('pointerdown',event=>{if(event.button!==0)return;begin(event.clientX,event.clientY)});
-  stage.addEventListener('pointerup',event=>finish(event.clientX,event.clientY));
+  stage.addEventListener('touchstart',event=>{const t=event.changedTouches?.[0];if(t)begin(t.clientX,t.clientY,t.identifier)},{passive:true,capture:true});
+  stage.addEventListener('touchmove',event=>{if(!startTime)return;const t=getTouch(event);if(!t)return;const dx=t.clientX-startX,dy=t.clientY-startY;if(Math.abs(dx)>7&&Math.abs(dx)>Math.abs(dy)*1.05)horizontal=true;if(horizontal&&event.cancelable)event.preventDefault()},{passive:false,capture:true});
+  stage.addEventListener('touchend',event=>{const t=getTouch(event);if(t)finish(t.clientX,t.clientY)},{passive:true,capture:true});
+  stage.addEventListener('touchcancel',()=>{startTime=0;touchId=null},{passive:true,capture:true});
+  stage.addEventListener('pointerdown',event=>{if(event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;begin(event.clientX,event.clientY)});
+  stage.addEventListener('pointerup',event=>{if(event.pointerType!=='touch')finish(event.clientX,event.clientY)});
 }
 function readerBookmarkList(){
   if(!readerCurrent)return[];
