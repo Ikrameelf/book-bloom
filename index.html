@@ -748,8 +748,42 @@ html.bb-phone .page.active{animation:none}
   .bottomnav button{height:51px}
   .bottomnav .nav-label{font-size:9px}
 }
-.kindle-offline-btn{display:block;width:100%;margin-top:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font:500 10px 'DM Sans',sans-serif;text-align:center}.kindle-offline-btn:hover{background:var(--rose2);color:var(--ink)}.kindle-offline-btn:focus-visible{outline:2px solid var(--sage);outline-offset:2px}</style></head>
+.kindle-offline-btn{display:block;width:100%;margin-top:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font:500 10px 'DM Sans',sans-serif;text-align:center}.kindle-offline-btn:hover{background:var(--rose2);color:var(--ink)}.kindle-offline-btn:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+/* Écran d'accueil floral Book Bloom */
+#bb-splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fffdf7 0%,#f7f1e8 58%,#e9eee2 100%);opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
+#bb-splash.bb-splash-out{opacity:0;visibility:hidden;pointer-events:none}
+#bb-splash .bb-splash-content{position:relative;z-index:2;text-align:center;padding:24px;animation:bbLogoBloom 1.15s cubic-bezier(.2,.7,.25,1) both}
+#bb-splash .bb-splash-mark{width:82px;height:82px;margin:0 auto 17px;border-radius:28px;display:grid;place-items:center;background:#e9eee2;color:#668064;font:46px 'Playfair Display',serif;box-shadow:0 12px 35px #50684a20;animation:bbMarkFloat 3s ease-in-out infinite}
+#bb-splash .bb-splash-name{font:600 clamp(35px,7vw,48px)/1.1 'Playfair Display',serif;letter-spacing:-1.3px;color:#29483b}
+#bb-splash .bb-splash-name span{color:#b77c64}
+#bb-splash .bb-splash-tag{margin-top:11px;color:#8b927f;font-size:10px;letter-spacing:2.5px;text-transform:uppercase}
+#bb-splash .bb-petal{position:absolute;top:-12vh;left:var(--x);width:var(--w);height:calc(var(--w)*1.48);border-radius:90% 10% 85% 15%;background:var(--petal);opacity:0;transform:rotate(var(--rot));animation:bbPetalFall var(--dur) var(--delay) ease-in infinite}
+#bb-splash .bb-petal:nth-of-type(2n){border-radius:10% 90% 15% 85%}
+#bb-splash .bb-splash-orbit{position:absolute;width:min(78vw,410px);aspect-ratio:1;border:1px solid #a8b49c35;border-radius:50%;animation:bbOrbit 18s linear infinite}
+#bb-splash .bb-splash-orbit:before,#bb-splash .bb-splash-orbit:after{content:"✿";position:absolute;color:#b5c2a8;font-size:19px}
+#bb-splash .bb-splash-orbit:before{top:12%;left:10%}
+#bb-splash .bb-splash-orbit:after{bottom:13%;right:9%;font-size:14px;color:#d4a99a}
+@keyframes bbLogoBloom{from{opacity:0;transform:translateY(14px) scale(.96);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes bbMarkFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+@keyframes bbPetalFall{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(var(--rot))}12%{opacity:.7}85%{opacity:.55}100%{opacity:0;transform:translate3d(var(--drift),115vh,0) rotate(calc(var(--rot) + 230deg))}}
+@keyframes bbOrbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#bb-splash .bb-petal,#bb-splash .bb-splash-orbit,#bb-splash .bb-splash-mark,#bb-splash .bb-splash-content{animation:none!important}#bb-splash{transition-duration:.2s}}
+</style></head>
 <body>
+<div id="bb-splash" role="status" aria-label="Book Bloom se prépare">
+  <div class="bb-splash-orbit" aria-hidden="true"></div>
+  <span class="bb-petal" style="--x:8%;--w:13px;--rot:24deg;--dur:5.8s;--delay:.1s;--drift:35px;--petal:#d9b5bc"></span>
+  <span class="bb-petal" style="--x:22%;--w:10px;--rot:-28deg;--dur:6.7s;--delay:1.1s;--drift:-24px;--petal:#c8d2bb"></span>
+  <span class="bb-petal" style="--x:39%;--w:15px;--rot:38deg;--dur:7.1s;--delay:.5s;--drift:28px;--petal:#e5c4b5"></span>
+  <span class="bb-petal" style="--x:61%;--w:11px;--rot:-18deg;--dur:6.2s;--delay:1.7s;--drift:-32px;--petal:#b9c6ae"></span>
+  <span class="bb-petal" style="--x:78%;--w:14px;--rot:31deg;--dur:7.4s;--delay:.8s;--drift:20px;--petal:#d9b5bc"></span>
+  <span class="bb-petal" style="--x:92%;--w:9px;--rot:-35deg;--dur:6s;--delay:2s;--drift:-18px;--petal:#e5c4b5"></span>
+  <div class="bb-splash-content">
+    <div class="bb-splash-mark" aria-hidden="true">✿</div>
+    <div class="bb-splash-name">Book <span>Bloom</span></div>
+    <div class="bb-splash-tag">Mon petit jardin littéraire</div>
+  </div>
+</div>
 <div class="shell">
 <aside><div class="brand">Book <span>Bloom</span> ✿</div><div class="tagline">MON PETIT JARDIN LITTÉRAIRE</div>
 <nav class="nav" id="sidenav"></nav><div class="sidebottom">✧ Un livre, une petite fenêtre sur ailleurs.</div></aside>
@@ -2742,7 +2776,7 @@ function dismissSuggestion(i){let b=bbSuggestions[i];if(b)bbDismissed.add((b.tit
 function addSuggestion(i){let b=bbSuggestions[i];if(!b)return;books.unshift({id:crypto.randomUUID(),title:b.title,author:(b.author_name||[]).join(', '),cover:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-M.jpg':'',pages:b.number_of_pages_median||0,genre:(b.subject||[]).slice(0,3).join(', '),status:'À lire',progress:0,added:new Date().toISOString()});persist();render();toast('Ajouté à ta bibliothèque ✿')}
 function exportData(){let blob=new Blob([JSON.stringify({books,goal,dark,treasure,exported:new Date().toISOString()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='book-bloom-sauvegarde.json';a.click();URL.revokeObjectURL(url);toast('Sauvegarde téléchargée')}
 function restoreData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data.books))throw Error();if(confirm('Remplacer la bibliothèque actuelle par cette sauvegarde ?')){books=data.books;goal=data.goal||30;if(data.treasure&&Array.isArray(data.treasure.maps))treasure=data.treasure;persist();render();toast('Sauvegarde restaurée')}}catch{toast('Fichier de sauvegarde invalide')}};r.readAsText(file)}
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(e=>console.warn('Service worker non disponible',e)));}
+const bbSplash=document.getElementById('bb-splash');if(bbSplash){window.setTimeout(()=>bbSplash.classList.add('bb-splash-out'),1850);window.setTimeout(()=>bbSplash.remove(),2550);}if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(e=>console.warn('Service worker non disponible',e)));}
 try{if(bbDetectPhone())document.documentElement.classList.add('bb-phone')}catch(e){}
 try{navmarkup();restoreLibraryPrefs();render()}catch(e){console.error('Initialisation Book Bloom',e);try{toast('Un souci est survenu au démarrage. Recharge la page.')}catch(_){}}
 if(supabaseClient){supabaseClient.auth.getSession().then(async ({data})=>{if(data.session){currentUser=data.session.user;await loadCloud();await loadReaderLibrary();renderHome();renderLibrary();renderReading();}});supabaseClient.auth.onAuthStateChange(async (_event,session)=>{if(session&&!currentUser){currentUser=session.user;await loadCloud();await loadReaderLibrary();renderHome();renderLibrary();renderReading();}});}
