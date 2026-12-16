@@ -1522,7 +1522,7 @@ async function renderReaderPdfPage(n,turn){
   const originalTarget=document.querySelector('#readerPdfOriginal .reader-pdf-original-page[data-page="'+readerPdfPage+'"]');
   if(originalTarget&&readerPdfViewMode==='original'){
     if(typeof window.readerPdfOriginalObserver!=='undefined'&&window.readerPdfOriginalObserver)window.readerPdfOriginalObserver.unobserve(originalTarget);
-    if(originalTarget.dataset.rendered!=='1'&&readerPdfDoc){
+    if(originalTarget.dataset.rendered!=='1'&&originalTarget.dataset.rendering!=='1'&&readerPdfDoc){
       const canvas=document.createElement('canvas');
       const n=readerPdfPage;
       const run=async()=>{try{
