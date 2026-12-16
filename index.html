@@ -1659,7 +1659,22 @@ function readerBindSelectionEvents(contents){
 }
 function readerBindPdfGestures(){
   const stage=document.getElementById('readerStage');if(!stage||stage.dataset.bbPdfBound)return;stage.dataset.bbPdfBound='1';
-  let startX=0,startY=0,startTime=0;
+  let startX=0,startY=0,startTime=0,scrollSaveTimer=0;
+  stage.addEventListener('scroll',()=>{
+    if(!readerPdfDoc)return;
+    const root=document.getElementById('readerPdfText'),pages=root?.querySelectorAll('.reader-pdf-page');if(!pages?.length)return;
+    const top=stage.getBoundingClientRect().top+24;let chosen=pages[0],distance=Infinity;
+    pages.forEach(page=>{const d=Math.abs(page.getBoundingClientRect().top-top);if(d<distance){distance=d;chosen=page}});
+    const next=Number(chosen.dataset.page)||1;if(next===readerPdfPage)return;
+    readerPdfPage=next;const pct=Math.round(next/readerPdfDoc.numPages*100),label='Page '+next+' sur '+readerPdfDoc.numPages;
+    updateReaderProgress(pct,readerTimeLeft(pct,next,readerPdfDoc.numPages));
+    const pageLabel=document.getElementById('readerPageLabel');if(pageLabel)pageLabel.textContent=label;
+    const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF · texte fluide';
+    const scrubberLabel=document.getElementById('readerScrubberLabel');if(scrubberLabel)scrubberLabel.textContent=pct+' %';
+    if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.page=next;st.percent=pct;st.progressLabel=label}
+    readerUpdateBookmarkUI();readerUpdateSlider();
+    clearTimeout(scrollSaveTimer);scrollSaveTimer=setTimeout(scheduleReaderSave,500);
+  },{passive:true});
   stage.addEventListener('click',event=>{
     if(Date.now()-readerLastGesture<420||event.target.closest?.('button,a'))return;
     const rect=stage.getBoundingClientRect(),ratio=(event.clientX-rect.left)/Math.max(1,rect.width);
