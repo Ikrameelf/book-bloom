@@ -2171,6 +2171,34 @@ function bbDetectPhone(){
     return (coarse||touch)&&small>0&&small<840;
   }catch(e){return false}
 }
+let readerScreenWakeLock=null;
+let readerWakeRequestPending=false;
+async function readerKeepScreenAwake(){
+  if(!('wakeLock' in navigator)||document.visibilityState!=='visible'||readerWakeRequestPending||readerScreenWakeLock)return;
+  const overlay=document.getElementById('readerOverlay');
+  if(!overlay?.classList.contains('open'))return;
+  readerWakeRequestPending=true;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    readerScreenWakeLock=lock;
+    lock.addEventListener('release',()=>{
+      if(readerScreenWakeLock===lock)readerScreenWakeLock=null;
+    },{once:true});
+    if(!document.getElementById('readerOverlay')?.classList.contains('open')||document.visibilityState!=='visible'){
+      try{await lock.release()}catch(e){}
+    }
+  }catch(e){console.info('Maintien de l’écran non disponible',e)}
+  finally{readerWakeRequestPending=false}
+}
+async function readerAllowScreenToSleep(){
+  const lock=readerScreenWakeLock;readerScreenWakeLock=null;
+  if(lock){try{await lock.release()}catch(e){console.info('Libération du maintien écran',e)}}
+}
+document.addEventListener('visibilitychange',()=>{
+  const overlay=document.getElementById('readerOverlay');
+  if(document.visibilityState==='visible'&&overlay?.classList.contains('open'))readerKeepScreenAwake();
+  else if(document.visibilityState!=='visible')readerAllowScreenToSleep();
+});
 function readerEnsureFullscreen(overlay=document.getElementById('readerOverlay')){
   if(!overlay||!overlay.classList.contains('open')||document.fullscreenElement||!overlay.requestFullscreen)return;
   try{
@@ -2201,6 +2229,7 @@ async function openReaderBook(id){
   overlay.classList.add('open');overlay.classList.remove('pdf-mode','epub-mode','chrome-hidden');document.body.classList.add('reader-open');
   const linkedOpeningBook=books.find(b=>String(b.id)===String(doc.reading_state?.linkedBookId));const openingCover=linkedOpeningBook?.cover?'<img src="'+esc(linkedOpeningBook.cover)+'" alt="Couverture de '+esc(linkedOpeningBook.title||doc.title||'ce livre')+'">':readerDocCoverHTML(doc);const openingTitle=linkedOpeningBook?.title||doc.title||'Sans titre';const openingAuthor=linkedOpeningBook?.author||doc.author||'';const oldSplash=document.getElementById('readerOpening');if(oldSplash)oldSplash.remove();const splash=document.createElement('div');splash.id='readerOpening';splash.className='reader-opening';splash.innerHTML='<div class="reader-opening-cover">'+openingCover+'</div><div class="reader-opening-title">'+esc(openingTitle)+'</div><div class="reader-opening-author">'+esc(openingAuthor)+'</div>';document.getElementById('readerStage').appendChild(splash);
   readerEnsureFullscreen(overlay);
+  readerKeepScreenAwake();
   readerFitViewport();readerWatchViewport();
   readerShowLoading('');
   document.getElementById('readerNote').value=doc.reading_state?.note||'';
@@ -2260,6 +2289,7 @@ function syncReaderBookProgress(){
   if(changed){persist();renderLibrary()}
 }
 async function closeReader(){
+  readerAllowScreenToSleep();
   closeReaderTools();clearTimeout(readerSaveTimer);clearTimeout(readerChromeTimer);
   try{await saveReaderState()}catch(e){console.warn('Sauvegarde avant fermeture',e)}
   syncReaderBookProgress();
