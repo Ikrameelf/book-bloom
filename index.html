@@ -431,6 +431,19 @@ body.reader-open{overflow:hidden}
 .reader-overlay.pdf-mode .reader-stage{overflow-x:hidden;overflow-y:auto;align-items:flex-start;justify-content:center;padding:0 0 56px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .reader-overlay.pdf-mode #readerPdf{flex:0 0 auto;max-width:calc(100% - 24px);max-height:none;height:auto;margin:14px auto 28px;object-fit:contain}
 .reader-overlay.pdf-mode .reader-loading{position:fixed}
+
+/* PDF en lecture fluide : texte extrait et recomposé comme un EPUB */
+.reader-overlay.pdf-mode .reader-stage{display:block;overflow-x:hidden;overflow-y:auto;padding:0 0 70px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.reader-overlay.pdf-mode #readerPdf{display:none!important}
+.reader-overlay.pdf-mode #readerPdfText{display:block!important;width:100%;max-width:820px;margin:0 auto;padding:34px clamp(22px,7vw,72px) 90px;color:var(--r-ink);font-family:var(--pdf-font,Georgia,serif);font-size:calc(18px * var(--pdf-font-scale,1));line-height:var(--pdf-line,1.7);text-align:var(--pdf-align,justify);overflow-wrap:anywhere}
+.reader-overlay.pdf-mode #readerPdfText[hidden]{display:none!important}
+.reader-pdf-page{padding:0 0 34px;margin:0 0 34px;border-bottom:1px solid var(--r-line);scroll-margin-top:24px}
+.reader-pdf-page:last-child{border-bottom:0}
+.reader-pdf-page p{margin:0 0 .85em;text-indent:1.15em;white-space:pre-wrap}
+.reader-pdf-page p:first-child{text-indent:0}
+.reader-pdf-page-number{font:11px 'DM Sans',sans-serif;color:var(--r-muted);text-align:center;margin:0 0 22px;letter-spacing:.08em}
+@media(max-width:650px){.reader-overlay.pdf-mode #readerPdfText{padding:24px 23px 90px;font-size:calc(17px * var(--pdf-font-scale,1))}}
+
 /* Zones de tourne-page : discrets chevrons au survol, actifs pour EPUB et PDF */
 .reader-edge{position:absolute;top:50px;bottom:50px;width:min(34px,6vw);z-index:8;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--r-muted);font-size:23px;opacity:0;transition:opacity .2s,background .2s;pointer-events:auto}
 .reader-edge:hover,.reader-edge:focus-visible{opacity:.55;background:linear-gradient(90deg,#0000000c,transparent)}
@@ -821,7 +834,7 @@ html.bb-phone .page.active{animation:none}
 <div class="reader-bookmark-flag" id="readerBookmarkFlag"></div>
 <div class="reader-dimmer" id="readerDimmer"></div>
 <div class="reader-brightness-hud" id="readerBrightnessHud" aria-live="polite">Luminosité 100 %</div>
-<div class="reader-stage" id="readerStage"><div id="readerEpub"></div><canvas id="readerPdf"></canvas><div class="reader-loading" id="readerLoading">Ouverture du livre…</div></div>
+<div class="reader-stage" id="readerStage"><div id="readerEpub"></div><div id="readerPdfText" class="reader-pdf-text" hidden></div><canvas id="readerPdf"></canvas><div class="reader-loading" id="readerLoading">Ouverture du livre…</div></div>
 <button class="reader-edge reader-edge-left" onclick="readerPrev()" aria-label="Page précédente">‹</button>
 <button class="reader-edge reader-edge-right" onclick="readerNext()" aria-label="Page suivante">›</button>
 <div class="reader-scrubber" id="readerScrubber" hidden>
@@ -1179,6 +1192,15 @@ function readerNormalizeContent(contents){
   }catch(e){console.warn('Normalisation du texte',e)}
 }
 function readerApplyStyle(){
+  const overlay=document.getElementById('readerOverlay');
+  if(overlay){
+    overlay.style.setProperty('--pdf-font-scale',String(readerFontSize/100));
+    overlay.style.setProperty('--pdf-line',readerLineSpacing);
+    overlay.style.setProperty('--pdf-font',readerFontStack());
+    overlay.style.setProperty('--pdf-align',readerJustify?'justify':'left');
+    const pdfText=document.getElementById('readerPdfText');
+    if(pdfText){const margin=readerMargins==='wide'?'clamp(34px,12vw,110px)':readerMargins==='normal'?'clamp(26px,8vw,78px)':'clamp(18px,5vw,48px)';pdfText.style.paddingLeft=margin;pdfText.style.paddingRight=margin}
+  }
   if(!readerRendition)return;
   try{
     const list=readerRendition.getContents();
@@ -1263,8 +1285,8 @@ function toggleReaderSettings(){
   if(!panel.hidden){
     const scrubber=document.getElementById('readerScrubber');if(scrubber)scrubber.hidden=true;
     const pdf=!!readerPdfDoc;
-    panel.querySelectorAll('[data-typography]').forEach(row=>row.classList.toggle('is-off',pdf));
-    const note=document.getElementById('readerPdfNote');if(note)note.hidden=!pdf;
+    panel.querySelectorAll('[data-typography]').forEach(row=>row.classList.toggle('is-off',false));
+    const note=document.getElementById('readerPdfNote');if(note)note.hidden=true;
     readerShowChrome();panel.scrollTop=0;
   }
   else{readerScheduleChromeHide()}
@@ -1427,25 +1449,12 @@ async function renderReaderPdfPage(n,turn){
   if(!readerPdfDoc)return;
   if(turn)readerPlayTurn(turn);
   readerPdfPage=Math.max(1,Math.min(readerPdfDoc.numPages,Number(n)||1));
-  const page=await readerPdfDoc.getPage(readerPdfPage);
-  const stage=document.getElementById('readerStage'),canvas=document.getElementById('readerPdf');
-  const maxWidth=Math.max(260,(stage?.clientWidth||800)-24);
-  const base=page.getViewport({scale:1});
-  // Les PDF gardent leur mise en page fixe : on privilégie la largeur,
-  // puis on laisse défiler verticalement les pages trop hautes.
-  const scale=maxWidth/base.width;
-  const view=page.getViewport({scale});
-  const dpr=Math.min(2.5,window.devicePixelRatio||1);
-  canvas.width=Math.round(view.width*dpr);canvas.height=Math.round(view.height*dpr);
-  canvas.style.width=Math.round(view.width)+'px';canvas.style.height=Math.round(view.height)+'px';
-  canvas.style.maxWidth='calc(100% - 24px)';
-  if(stage)stage.scrollTop=0;
-  await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale:scale*dpr})}).promise;
-  const pct=Math.round(readerPdfPage/readerPdfDoc.numPages*100);
-  const label='Page '+readerPdfPage+' sur '+readerPdfDoc.numPages;
+  const root=document.getElementById('readerPdfText'),target=root?.querySelector('[data-page="'+readerPdfPage+'"]');
+  if(target)target.scrollIntoView({block:'start',behavior:turn?'smooth':'auto'});
+  const pct=Math.round(readerPdfPage/readerPdfDoc.numPages*100),label='Page '+readerPdfPage+' sur '+readerPdfDoc.numPages;
   updateReaderProgress(pct,readerTimeLeft(pct,readerPdfPage,readerPdfDoc.numPages));
   const pageLabel=document.getElementById('readerPageLabel');if(pageLabel)pageLabel.textContent=label;
-  const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF';
+  const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF · texte fluide';
   const scrubberLabel=document.getElementById('readerScrubberLabel');if(scrubberLabel)scrubberLabel.textContent=pct+' %';
   if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.page=readerPdfPage;st.percent=pct;st.progressLabel=label}
   readerUpdateBookmarkUI();readerUpdateSlider();scheduleReaderSave();
@@ -2330,8 +2339,40 @@ async function openReaderPdf(doc,buffer){
   readerPdfPage=Math.max(1,Math.min(readerPdfDoc.numPages,Number(doc.reading_state?.page)||1));
   readerSaveTotalPages(readerPdfDoc.numPages,false);
   readerBindPdfGestures();
+  await readerBuildPdfFlow();
   await renderReaderPdfPage(readerPdfPage);
+  readerApplyStyle();
   readerShowLoading('');
+}
+async function readerBuildPdfFlow(){
+  const root=document.getElementById('readerPdfText');if(!root||!readerPdfDoc)return;
+  root.innerHTML='';root.hidden=false;
+  for(let n=1;n<=readerPdfDoc.numPages;n++){
+    const page=await readerPdfDoc.getPage(n),content=await page.getTextContent();
+    const items=(content.items||[]).filter(x=>typeof x.str==='string'&&x.str.trim()),lines=[];
+    items.forEach(item=>{
+      const y=Number(item.transform?.[5]||0),x=Number(item.transform?.[4]||0),height=Math.abs(Number(item.height)||Number(item.transform?.[3])||10);
+      let line=lines.find(v=>Math.abs(v.y-y)<Math.max(2,height*.32));
+      if(!line){line={y,height,parts:[]};lines.push(line)}
+      line.parts.push({x,text:item.str});
+    });
+    lines.sort((a,b)=>b.y-a.y);
+    const article=document.createElement('article');article.className='reader-pdf-page';article.dataset.page=String(n);
+    const number=document.createElement('div');number.className='reader-pdf-page-number';number.textContent='PAGE '+n;article.appendChild(number);
+    let paragraph='',previousY=null,previousHeight=12;
+    const flush=()=>{const value=paragraph.replace(/\s+/g,' ').trim();if(value){const p=document.createElement('p');p.textContent=value;article.appendChild(p)}paragraph=''};
+    lines.forEach(line=>{
+      line.parts.sort((a,b)=>a.x-b.x);
+      const text=line.parts.map(v=>v.text).join(' ').replace(/\s+/g,' ').trim();if(!text)return;
+      const gap=previousY===null?0:Math.abs(previousY-line.y);
+      if(paragraph&&gap>Math.max(18,previousHeight*1.9))flush();
+      paragraph+=(paragraph?' ':'')+text;previousY=line.y;previousHeight=line.height;
+    });
+    flush();
+    if(!article.querySelector('p')){const p=document.createElement('p');p.textContent='Aucun texte extractible sur cette page. Cette page semble scannée et nécessite une reconnaissance de caractères (OCR).';p.className='reader-pdf-no-text';article.appendChild(p)}
+    root.appendChild(article);
+  }
+  if(!root.querySelector('.reader-pdf-page p:not(.reader-pdf-no-text)'))throw Error('Ce PDF semble être un scan sans texte sélectionnable. La lecture fluide nécessite une reconnaissance de caractères (OCR), qui n’est pas encore disponible.');
 }
 function readerFitViewport(){
   const overlay=document.getElementById('readerOverlay');if(!overlay)return;
