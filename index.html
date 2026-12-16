@@ -748,7 +748,7 @@ html.bb-phone .page.active{animation:none}
   .bottomnav button{height:51px}
   .bottomnav .nav-label{font-size:9px}
 }
-</style></head>
+.kindle-offline-btn{display:block;width:100%;margin-top:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font:500 10px 'DM Sans',sans-serif;text-align:center}.kindle-offline-btn:hover{background:var(--rose2);color:var(--ink)}.kindle-offline-btn:focus-visible{outline:2px solid var(--sage);outline-offset:2px}</style></head>
 <body>
 <div class="shell">
 <aside><div class="brand">Book <span>Bloom</span> ✿</div><div class="tagline">MON PETIT JARDIN LITTÉRAIRE</div>
@@ -895,6 +895,57 @@ function renameTreasureMap(){const m=treasureCurrent();if(!m)return;const name=p
 function deleteTreasureMap(id){if(!confirm('Supprimer cette carte au trésor ? Les livres de ta bibliothèque ne seront pas touchés.'))return;treasure.maps=treasure.maps.filter(m=>String(m.id)!==String(id));treasure.activeMapId=treasure.maps[0]?.id||null;persist();renderTreasure()}
 
 
+const readerOfflineIds=new Set();
+let readerOfflineDbPromise=null;
+function readerOfflineDB(){
+  if(!('indexedDB' in window))return Promise.reject(new Error('Stockage hors ligne non pris en charge'));
+  if(!readerOfflineDbPromise)readerOfflineDbPromise=new Promise((resolve,reject)=>{
+    const request=indexedDB.open('book-bloom-offline',1);
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('books'))db.createObjectStore('books',{keyPath:'id'})};
+    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+  });
+  return readerOfflineDbPromise;
+}
+async function readerOfflinePut(doc,blob){
+  const db=await readerOfflineDB();return new Promise((resolve,reject)=>{
+    const tx=db.transaction('books','readwrite');
+    tx.objectStore('books').put({id:String(currentUser.id)+'::'+String(doc.id),userId:String(currentUser.id),docId:String(doc.id),blob, title:doc.title||'',savedAt:Date.now()});
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Échec du stockage local'));
+  });
+}
+async function readerOfflineGet(docId){
+  if(!currentUser)return null;const db=await readerOfflineDB();
+  return new Promise((resolve,reject)=>{const tx=db.transaction('books','readonly');const req=tx.objectStore('books').get(String(currentUser.id)+'::'+String(docId));req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});
+}
+async function readerOfflineDelete(docId){
+  if(!currentUser)return;const db=await readerOfflineDB();
+  return new Promise((resolve,reject)=>{const tx=db.transaction('books','readwrite');tx.objectStore('books').delete(String(currentUser.id)+'::'+String(docId));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+}
+async function readerOfflineRefresh(){
+  readerOfflineIds.clear();if(!currentUser)return;
+  try{const db=await readerOfflineDB();const rows=await new Promise((resolve,reject)=>{const tx=db.transaction('books','readonly');const req=tx.objectStore('books').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
+    rows.filter(row=>row.userId===String(currentUser.id)).forEach(row=>readerOfflineIds.add(String(row.docId)));
+  }catch(e){console.warn('Index hors ligne indisponible',e)}
+}
+function readerOfflineMetadataKey(){return currentUser?'bb-reader-docs-'+String(currentUser.id):''}
+async function readerOfflineDownload(id){
+  const doc=readerDocs.find(x=>String(x.id)===String(id));if(!doc||!currentUser)return;
+  if(readerOfflineIds.has(String(doc.id))){toast('Ce livre est déjà disponible hors ligne.');return}
+  if(!navigator.onLine){toast('Connecte-toi à Internet pour télécharger ce livre.');return}
+  toast('Téléchargement de « '+(doc.title||'ton livre')+' »…');
+  try{
+    const {data,error}=await supabaseClient.storage.from('book-bloom-books').download(doc.storage_path);
+    if(error)throw error;
+    await readerOfflinePut(doc,data);
+    readerOfflineIds.add(String(doc.id));renderReaderLibrary();
+    toast('Livre enregistré sur cette tablette ✓');
+  }catch(e){console.error('Téléchargement hors ligne',e);toast('Téléchargement impossible : '+(e.message||'erreur'))}
+}
+async function readerOfflineRemove(id){
+  const doc=readerDocs.find(x=>String(x.id)===String(id));if(!doc)return;
+  if(!confirm('Retirer la copie hors ligne de « '+(doc.title||'ce livre')+' » ? Le livre dans le cloud ne sera pas supprimé.'))return;
+  try{await readerOfflineDelete(id);readerOfflineIds.delete(String(id));renderReaderLibrary();toast('Copie hors ligne retirée. Le livre cloud est conservé.')}catch(e){toast('Impossible de retirer la copie locale.')}
+}
 let readerDocs=[], readerCurrent=null, readerBook=null, readerRendition=null, readerPdfDoc=null, readerPdfPage=1, readerPdfScale=1.25, readerSaveTimer=null, readerFontSize=100;
 let readerProgressPercent=0, readerSelectedText='', readerSelectedCfi='', readerLocationsTotal=0, readerCurrentCfi='', readerCurrentHref='', readerToc=[], readerChromeTimer=null, readerLastGesture=0, readerLastTurn=0, readerTurnTimer=null, readerResizeTimer=null, readerLayoutTimer=null, readerSelectionKey='';
 let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.5', readerMargins='narrow', readerJustify=true;
@@ -2272,9 +2323,14 @@ async function openReaderBook(id){
   setReaderTheme(readerTheme,false);setReaderBrightness(readerBrightness,false);readerUpdateBookmarkUI();
   readerShowChrome();
   try{
-    const {data,error}=await supabaseClient.storage.from('book-bloom-books').download(doc.storage_path);
-    if(error)throw error;
-    const buffer=await data.arrayBuffer();
+    let fileBlob=null;
+    try{const cached=await readerOfflineGet(doc.id);if(cached?.blob)fileBlob=cached.blob}catch(e){console.warn('Lecture du cache hors ligne',e)}
+    if(!fileBlob){
+      if(!navigator.onLine)throw new Error('Ce livre n’est pas téléchargé sur cette tablette. Reconnecte-toi pour le lire.');
+      const {data,error}=await supabaseClient.storage.from('book-bloom-books').download(doc.storage_path);
+      if(error)throw error;fileBlob=data;
+    }
+    const buffer=await fileBlob.arrayBuffer();
     if(doc.file_type==='epub'){overlay.classList.add('epub-mode');await openReaderEpub(doc,buffer)}
     else{overlay.classList.add('pdf-mode');await openReaderPdf(doc,buffer)}
     readerSetControls();readerShowChrome();readerUpdateBookmarkUI();
@@ -2293,15 +2349,15 @@ async function saveReaderState(){
   if(readerPdfDoc){st.page=readerPdfPage}
   const note=document.getElementById('readerNote');if(note)st.note=note.value;
   st.updated=new Date().toISOString();
-  const local=readerDocs.find(x=>x.id===readerCurrent?.id);if(local)local.reading_state=st;
+  const local=readerDocs.find(x=>String(x.id)===String(readerCurrent?.id));if(local){local.reading_state=st;local.updated_at=st.updated;try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}}
   const status=document.getElementById('readerSaveStatus');
-  if(!currentUser||!supabaseClient){if(status)status.textContent='Enregistré localement';return}
+  if(!currentUser||!supabaseClient||!navigator.onLine){if(status)status.textContent='Progression enregistrée sur cet appareil';return}
   try{
     const {error}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:st,updated_at:new Date().toISOString()}).eq('id',readerCurrent.id);
     if(error)throw error;
     if(status)status.textContent='Progression synchronisée ✓';
-    const localDoc=readerDocs.find(x=>x.id===readerCurrent.id);if(localDoc)localDoc.updated_at=new Date().toISOString();
-  }catch(e){console.warn('Sauvegarde liseuse',e);if(status)status.textContent='Synchronisation à vérifier'}
+    const localDoc=readerDocs.find(x=>String(x.id)===String(readerCurrent.id));if(localDoc){localDoc.updated_at=new Date().toISOString();try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}}
+  }catch(e){console.warn('Sauvegarde liseuse',e);if(status)status.textContent='Progression conservée ici · synchronisation à vérifier'}
 }
 function scheduleReaderSave(){clearTimeout(readerSaveTimer);readerSaveTimer=setTimeout(saveReaderState,900)}
 function saveReaderNote(){
@@ -2370,9 +2426,19 @@ async function loadReaderLibrary(){
   const host=document.getElementById('readerLibrary');
   if(!currentUser||!supabaseClient){if(host)host.innerHTML='<div class="kindle-library-empty"><strong>Votre liseuse attend votre compte</strong>Connectez-vous pour retrouver vos EPUB et PDF sur tous vos appareils.</div>';readerStatus('Connexion requise pour la liseuse cloud.');return}
   if(host)host.innerHTML='<div class="kindle-library-empty"><strong>Chargement de votre liseuse…</strong>Vos livres arrivent dans un instant.</div>';
+  if(!navigator.onLine){
+    try{readerDocs=JSON.parse(localStorage.getItem(readerOfflineMetadataKey())||'[]');await readerOfflineRefresh();renderReaderLibrary();readerStatus('Hors ligne · '+readerOfflineIds.size+' livre(s) téléchargé(s) disponible(s).');}
+    catch(e){if(host)host.innerHTML='<div class="kindle-library-empty"><strong>Bibliothèque hors ligne indisponible</strong>Reconnecte-toi pour recharger ta liseuse.</div>'}
+    return;
+  }
   const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});
-  if(error){console.error(error);if(host)host.innerHTML='<div class="kindle-library-empty"><strong>Impossible de charger la liseuse</strong>'+readerEsc(error.message)+'</div>';return}
-  readerDocs=data||[];renderReaderLibrary();readerStatus(readerDocs.length+' livre(s) numérique(s) synchronisé(s) dans votre cloud privé.');
+  if(error){
+    console.error(error);
+    try{readerDocs=JSON.parse(localStorage.getItem(readerOfflineMetadataKey())||'[]');await readerOfflineRefresh();renderReaderLibrary();readerStatus('Connexion indisponible · livres téléchargés accessibles hors ligne.');return}catch(_){}
+    if(host)host.innerHTML='<div class="kindle-library-empty"><strong>Impossible de charger la liseuse</strong>'+readerEsc(error.message)+'</div>';return;
+  }
+  readerDocs=data||[];try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){console.warn('Cache de la bibliothèque',e)}
+  await readerOfflineRefresh();renderReaderLibrary();readerStatus(readerDocs.length+' livre(s) numérique(s) synchronisé(s) dans votre cloud privé.');
 }
 function readerDocCoverHTML(doc){
   const cover=doc?.reading_state?.cover,title=esc(doc.title||'Sans titre');
@@ -2395,7 +2461,7 @@ function renderReaderLibrary(){
   const continueHTML='<section class="kindle-continue" aria-label="Reprendre la lecture"><div class="kindle-continue-cover">'+readerDocCoverHTML(continueDoc)+'</div><div class="kindle-continue-copy"><small>Reprendre la lecture</small><h2>'+esc(continueDoc.title||'Sans titre')+'</h2><p>'+esc(continueDoc.author||'Auteur non renseigné')+(linked?' · '+esc(linked.title):'')+'</p><div class="kindle-continue-progress"><div style="width:'+pct+'%"></div></div><div class="kindle-continue-meta"><span>'+readerDocStatus(continueDoc)+'</span><span>'+esc(String(continueDoc.file_type||'epub').toUpperCase())+'</span></div></div><button class="btn" onclick="openReaderBook(\''+esc(continueDoc.id)+'\')">Lire</button></section>';
   const shelf=readerDocs.map(doc=>{
     const p=readerDocPercent(doc);
-    return'<article class="kindle-book"><button class="kindle-book-open" onclick="openReaderBook(\''+esc(doc.id)+'\')" aria-label="Lire '+esc(doc.title||'ce livre')+'"><div class="kindle-cover">'+readerDocCoverHTML(doc)+(p>0&&p<100?'<span class="kindle-cover-badge">'+p+' %</span>':'')+'</div><div class="kindle-book-title">'+esc(doc.title||'Sans titre')+'</div><div class="kindle-book-author">'+esc(doc.author||'Auteur non renseigné')+'</div><div class="kindle-mini-track"><i style="width:'+p+'%"></i></div><div class="kindle-book-meta"><span>'+readerDocStatus(doc)+'</span><span>'+esc(String(doc.file_type||'epub').toUpperCase())+'</span></div></button><button class="kindle-book-menu" onclick="event.stopPropagation();openReaderDocManager(\''+esc(doc.id)+'\')" aria-label="Gérer '+esc(doc.title||'ce document')+'" title="Gérer le document">⋯</button></article>';
+    return'<article class="kindle-book"><button class="kindle-book-open" onclick="openReaderBook(\''+esc(doc.id)+'\')" aria-label="Lire '+esc(doc.title||'ce livre')+'"><div class="kindle-cover">'+readerDocCoverHTML(doc)+(p>0&&p<100?'<span class="kindle-cover-badge">'+p+' %</span>':'')+'</div><div class="kindle-book-title">'+esc(doc.title||'Sans titre')+'</div><div class="kindle-book-author">'+esc(doc.author||'Auteur non renseigné')+'</div><div class="kindle-mini-track"><i style="width:'+p+'%"></i></div><div class="kindle-book-meta"><span>'+readerDocStatus(doc)+'</span><span>'+esc(String(doc.file_type||'epub').toUpperCase())+'</span></div></button><button class="kindle-offline-btn" onclick="event.stopPropagation();readerOfflineIds.has(String(doc.id))?readerOfflineRemove(\''+esc(doc.id)+'\'):readerOfflineDownload(\''+esc(doc.id)+'\')" '+(readerOfflineIds.has(String(doc.id))?'':'')+'>'+(readerOfflineIds.has(String(doc.id))?'✓ Disponible hors ligne':'↓ Télécharger')+'</button><button class="kindle-book-menu" onclick="event.stopPropagation();openReaderDocManager(\''+esc(doc.id)+'\')" aria-label="Gérer '+esc(doc.title||'ce document')+'" title="Gérer le document">⋯</button></article>';
   }).join('');
   host.innerHTML='<div class="kindle-continue-wrap">'+continueHTML+'</div><div class="kindle-shelf">'+shelf+'</div>';
   if(stats){
@@ -2500,6 +2566,14 @@ async function deleteReaderBook(id){
   }catch(e){toast('Suppression impossible : '+e.message)}
 }
 
+window.addEventListener('online',async()=>{
+  if(currentUser&&supabaseClient){
+    const pending=readerCurrent;
+    if(pending){try{await saveReaderState()}catch(e){}}
+    try{const {data,error}=await supabaseClient.from('book_bloom_reader_documents').select('*').order('updated_at',{ascending:false});if(!error){readerDocs=data||[];try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}await readerOfflineRefresh();renderReaderLibrary();}}
+    catch(e){console.warn('Synchronisation liseuse après reconnexion',e)}
+  }
+});
 document.addEventListener('keydown',readerHandleKey);
 document.getElementById('readerOverlay')?.addEventListener('mousemove',event=>{if(event.clientY<74&&document.getElementById('readerOverlay')?.classList.contains('open'))readerShowChrome()});
 function navmarkup(){let nav=keys.map((k,i)=>`<button onclick="navigate('${k}')" data-k="${k}"><span class="ico">${icons[i]}</span>${labels[i]}</button>`).join('');document.getElementById('sidenav').innerHTML=nav;const shortLabels=['Accueil','Livres','Lire','Hasard','Trésor','Profil'];document.getElementById('bottomnav').innerHTML=keys.map((k,i)=>`<button type="button" data-k="${k}" aria-label="${labels[i]}" title="${labels[i]}" onclick="navigate('${k}')"><span class="nav-icon" aria-hidden="true">${icons[i]}</span><span class="nav-label">${shortLabels[i]}</span></button>`).join('')}
