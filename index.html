@@ -562,11 +562,16 @@ body.reader-open{overflow:hidden}
 .reader-memory-field:focus{border-color:var(--r-accent)}
 .reader-memory-label{display:block;margin:13px 0 5px;color:var(--r-ink);font-size:11px;font-weight:600}
 .reader-memory-save{margin:2px 0 8px;padding:10px 13px;border:1px solid var(--r-line);border-radius:9px;background:var(--r-soft);color:var(--r-ink);font-size:11px}
-.reader-memory-entry{padding:11px 0;border-bottom:1px solid var(--r-line)}
-.reader-memory-entry strong{display:block;font:600 14px Playfair Display,serif;color:var(--r-ink)}
-.reader-memory-entry p{margin:4px 0;color:var(--r-muted);font-size:11px;line-height:1.5}
+.reader-memory-entry{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:11px 34px 11px 0;border-bottom:1px solid var(--r-line);min-width:0}
+.reader-memory-entry.has-photo{grid-template-columns:58px minmax(0,1fr)}
+.reader-memory-portrait{display:block;width:58px;height:72px;object-fit:cover;border-radius:9px;border:1px solid var(--r-line)}
+.reader-memory-content{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.reader-memory-entry-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px;min-width:0}
+.reader-memory-entry strong{display:block;min-width:0;font:600 14px Playfair Display,serif;color:var(--r-ink);overflow-wrap:anywhere}
+.reader-memory-entry p{margin:4px 0;color:var(--r-muted);font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .reader-memory-meta{font-size:10px;color:var(--r-muted)}
-.reader-memory-entry button{float:right;width:26px;height:26px;border:1px solid var(--r-line);border-radius:50%;color:var(--r-muted);font-size:16px}.reader-memory-entry .reader-memory-edit{float:none;width:auto;height:auto;min-width:0;border:0;border-radius:0;padding:2px 0;background:transparent;color:var(--r-muted);font:500 10px/1.3 'DM Sans',sans-serif;letter-spacing:.02em;opacity:.72}.reader-memory-entry .reader-memory-edit:active{color:var(--r-accent);opacity:1}
+.reader-memory-entry>button{position:absolute;top:10px;right:0;width:26px;height:26px;border:1px solid var(--r-line);border-radius:50%;color:var(--r-muted);font-size:16px}.reader-memory-entry .reader-memory-edit{flex:0 0 auto;float:none;width:auto;height:auto;min-width:0;border:0;border-radius:0;padding:2px 0;background:transparent;color:var(--r-muted);font:500 10px/1.3 'DM Sans',sans-serif;letter-spacing:.02em;opacity:.72}.reader-memory-entry .reader-memory-edit:active{color:var(--r-accent);opacity:1}
+.reader-memory-field:is(textarea){min-height:96px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .reader-extra-head button{border:1px solid var(--r-line);border-radius:999px;padding:8px 13px;color:var(--r-ink);background:var(--r-bg)}
 .reader-toc-search{width:100%;padding:12px 14px;margin:0 0 13px;border:1px solid var(--r-line);border-radius:13px;background:var(--r-bg);color:var(--r-ink);font:13px DM Sans;outline:none}
@@ -2057,22 +2062,24 @@ function readerShowMemory(reminder=false){
   const characters=(Array.isArray(st.memoryCharacters)?st.memoryCharacters:[]).slice().sort((a,b)=>Number(a.page||0)-Number(b.page||0));
   if(characters.length){
     characters.forEach(item=>{
-      const row=document.createElement('div');row.className='reader-memory-entry';row.id='readerMemoryEntry-'+item.id;
+      const row=document.createElement('div');row.className='reader-memory-entry'+(item.photo?' has-photo':'');row.id='readerMemoryEntry-'+item.id;
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Supprimer cette fiche';remove.setAttribute('aria-label','Supprimer '+item.name);remove.onclick=()=>readerMemoryDeleteCharacter(item.id);row.appendChild(remove);
-      if(item.photo){const photo=document.createElement('img');photo.src=item.photo;photo.alt='Portrait de '+(item.name||'personnage');photo.loading='lazy';photo.style.cssText='width:58px;height:72px;object-fit:cover;border-radius:9px;float:left;margin:0 12px 8px 0;border:1px solid var(--r-line)';row.appendChild(photo)}
-      if(item.role){const role=document.createElement('p');role.textContent=item.role;row.appendChild(role)}
-      if(item.relation){const relation=document.createElement('p');relation.textContent='Liens : '+item.relation;row.appendChild(relation)}
-      const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');row.appendChild(meta);
-      const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px';
-      const name=document.createElement('strong');name.textContent=item.name||'Personnage';name.style.cssText='min-width:0';head.appendChild(name);
-      const edit=document.createElement('button');edit.type='button';edit.className='reader-memory-edit';edit.textContent='Modifier';edit.setAttribute('aria-label','Modifier '+(item.name||'ce personnage'));edit.onclick=()=>readerMemoryEditCharacter(item.id);head.appendChild(edit);row.appendChild(head);panel.appendChild(row);
+      if(item.photo){const photo=document.createElement('img');photo.src=item.photo;photo.alt='Portrait de '+(item.name||'personnage');photo.loading='lazy';photo.className='reader-memory-portrait';row.appendChild(photo)}
+      const content=document.createElement('div');content.className='reader-memory-content';
+      const head=document.createElement('div');head.className='reader-memory-entry-head';
+      const name=document.createElement('strong');name.textContent=item.name||'Personnage';head.appendChild(name);
+      const edit=document.createElement('button');edit.type='button';edit.className='reader-memory-edit';edit.textContent='Modifier';edit.setAttribute('aria-label','Modifier '+(item.name||'ce personnage'));edit.onclick=()=>readerMemoryEditCharacter(item.id);head.appendChild(edit);content.appendChild(head);
+      if(item.role){const role=document.createElement('p');role.textContent=item.role;content.appendChild(role)}
+      if(item.relation){const relation=document.createElement('p');relation.textContent='Liens : '+item.relation;content.appendChild(relation)}
+      const meta=document.createElement('small');meta.className='reader-memory-meta';meta.textContent='Découvert à la page '+(item.page||'—');content.appendChild(meta);
+      row.appendChild(content);panel.appendChild(row);
     });
   }else readerExtraEmpty(panel,'Aucun personnage consigné pour les pages déjà lues.');
   const formTitle=document.createElement('h3');formTitle.textContent='Ajouter un personnage';formTitle.style.cssText='font:600 14px Playfair Display,serif;margin:18px 0 6px;color:var(--r-ink)';panel.appendChild(formTitle);
-  const addField=(id,placeholder,labelText)=>{const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;panel.appendChild(label);const input=document.createElement('input');input.id=id;input.className='reader-memory-field';input.placeholder=placeholder;panel.appendChild(input);return input};
+  const addField=(id,placeholder,labelText,multiline=false)=>{const label=document.createElement('label');label.className='reader-memory-label';label.textContent=labelText;panel.appendChild(label);const input=document.createElement(multiline?'textarea':'input');input.id=id;input.className='reader-memory-field';input.placeholder=placeholder;if(multiline)input.rows=4;panel.appendChild(input);return input};
   addField('readerMemoryName','Nom du personnage','Nom');
-  addField('readerMemoryRole','Qui est-ce ?','Rôle ou description connue');
-  addField('readerMemoryRelation','Ses liens avec les autres personnages','Relations déjà découvertes');
+  addField('readerMemoryRole','Qui est-ce ?','Rôle ou description connue',true);
+  addField('readerMemoryRelation','Ses liens avec les autres personnages','Relations déjà découvertes',true);
   const photoLabel=document.createElement('label');photoLabel.className='reader-memory-label';photoLabel.textContent='Photo du personnage (facultative)';panel.appendChild(photoLabel);
   const photoInput=document.createElement('input');photoInput.type='file';photoInput.id='readerMemoryPhoto';photoInput.accept='image/*';photoInput.className='reader-memory-field';panel.appendChild(photoInput);
   const photoUrlInput=document.createElement('input');photoUrlInput.type='url';photoUrlInput.id='readerMemoryPhotoUrl';photoUrlInput.className='reader-memory-field';photoUrlInput.placeholder='https://…';photoUrlInput.setAttribute('aria-label','Adresse URL de la photo');panel.appendChild(photoUrlInput);
