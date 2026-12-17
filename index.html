@@ -538,6 +538,7 @@ body.reader-open{overflow:hidden}
 .reader-toggle.active{background:var(--r-accent);border-color:var(--r-accent);color:var(--r-paper)}
 .reader-sheet-row input[type=range]{width:min(180px,46vw);accent-color:var(--r-accent)}
 .reader-sheet-row.is-off{opacity:.38;pointer-events:none}
+.reader-sheet-row[hidden]{display:none}
 .reader-pdf-note{margin:2px 0 0;padding:9px 11px;border-radius:10px;background:var(--r-soft);color:var(--r-muted);font-size:11px;line-height:1.45}
 .reader-pdf-note[hidden]{display:none}
 .reader-sheet-links{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:16px}
@@ -910,9 +911,9 @@ html.bb-phone .page.active{animation:none}
 <div class="reader-sheet-row" data-typography="1"><span>Interligne</span><div class="reader-chips" id="readerSpacingChips"><button class="reader-chip" data-value="1.5" onclick="setReaderSpacing('1.5')">Serré</button><button class="reader-chip active" data-value="1.7" onclick="setReaderSpacing('1.7')">Normal</button><button class="reader-chip" data-value="1.95" onclick="setReaderSpacing('1.95')">Aéré</button></div></div>
 <div class="reader-sheet-row" data-typography="1"><span>Marges</span><select id="readerMargins" onchange="setReaderTypography()" aria-label="Marges de lecture"><option value="wide">Larges</option><option value="normal" selected>Confort</option><option value="narrow">Étroites</option></select></div>
 <div class="reader-sheet-row" data-typography="1"><span>Texte justifié</span><button id="readerJustifyBtn" class="reader-toggle active" onclick="toggleReaderJustify()" aria-pressed="true">Oui</button></div>
-<div class="reader-sheet-row" data-typography="1" id="readerPdfViewRow"><span>Affichage PDF</span><select id="readerPdfViewMode" onchange="setReaderPdfViewMode(this.value)" aria-label="Affichage PDF"><option value="flow">Texte fluide</option><option value="original">Pages originales · 100 %</option></select></div>
+<div class="reader-sheet-row" data-typography="1" id="readerPdfViewRow"><span>Affichage PDF</span><select id="readerPdfViewMode" onchange="setReaderPdfViewMode(this.value)" aria-label="Affichage PDF"><option value="original">PDF tel quel · pages originales</option><option value="flow">Texte fluide · comme un EPUB</option></select></div>
 <div class="reader-sheet-row" data-typography="1" id="readerPdfScrollRow"><span>Défilement PDF</span><select id="readerPdfScrollMode" onchange="setReaderPdfScrollMode(this.value)" aria-label="Mode de défilement PDF"><option value="continuous">Continu (vertical)</option><option value="page">Page par page</option></select></div>
-<p class="reader-pdf-note" id="readerPdfNote" hidden>Ce document est un PDF : la mise en page est fixe, seuls le thème clair/sombre et la luminosité s'appliquent.</p>
+<p class="reader-pdf-note" id="readerPdfNote" hidden>PDF tel quel : la mise en page d’origine est conservée. Le thème et la luminosité s’appliquent. Choisissez « Texte fluide » pour adapter taille, police et marges.</p>
 <div class="reader-sheet-links">
 <button onclick="readerShowToc()"><b>☰</b>Sommaire</button>
 <button onclick="readerShowBookmarks()"><b>⌑</b>Signets</button>
@@ -1059,7 +1060,7 @@ async function readerOfflineRemove(id){
 }
 let readerDocs=[], readerCurrent=null, readerBook=null, readerRendition=null, readerPdfDoc=null, readerPdfPage=1, readerPdfScale=1.25, readerSaveTimer=null, readerFontSize=100;
 let readerProgressPercent=0, readerSelectedText='', readerSelectedCfi='', readerPdfSelectionRects=[], readerLocationsTotal=0, readerCurrentCfi='', readerCurrentHref='', readerToc=[], readerChromeTimer=null, readerLastGesture=0, readerLastTurn=0, readerTurnTimer=null, readerResizeTimer=null, readerLayoutTimer=null, readerSelectionKey='';
-let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.5', readerMargins='narrow', readerJustify=true, readerPdfScrollMode='continuous', readerPdfViewMode='flow';
+let readerTheme='dark', readerBrightness=100, readerFontFamily='Kindle', readerLineSpacing='1.5', readerMargins='narrow', readerJustify=true, readerPdfScrollMode='continuous', readerPdfViewMode='flow', readerPdfIgnoreScrollUntil=0;
 
 function readerThemeColors(theme){
   if(theme==='sepia')return {bg:'#f4ead6',fg:'#463a2b',muted:'#8a7861',accent:'#7a5b36',sel:'#e6d3b2'};
@@ -1330,16 +1331,59 @@ function setReaderSpacing(value){
   readerApplyStyle();
   if(readerCurrent){readerCurrent.reading_state=readerCurrent.reading_state||{};readerCurrent.reading_state.lineSpacing=readerLineSpacing;scheduleReaderSave()}
 }
-function setReaderPdfViewMode(mode){
-  readerPdfViewMode=mode==='original'?'original':'flow';
-  if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.pdfViewMode=readerPdfViewMode;scheduleReaderSave()}
-  if(readerPdfDoc){const flow=document.getElementById('readerPdfText'),original=document.getElementById('readerPdfOriginal');if(flow)flow.hidden=readerPdfViewMode!=='flow';if(original)original.hidden=readerPdfViewMode!=='original';if(readerPdfViewMode==='original')readerBuildPdfOriginal().then(()=>renderReaderPdfPage(readerPdfPage)).catch(e=>toast('Affichage PDF impossible : '+e.message));else renderReaderPdfPage(readerPdfPage)}
+async function setReaderPdfViewMode(mode){
+  const next=mode==='original'?'original':'flow',targetPage=readerPdfPage;
+  readerPdfIgnoreScrollUntil=Date.now()+1500;
+  if(next!==readerPdfViewMode){
+    readerPdfViewMode=next;
+    if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.pdfViewMode=readerPdfViewMode;scheduleReaderSave()}
+  }
   readerApplyStyle();
+  if(!readerPdfDoc){readerSyncPdfSettings();return}
+  const flow=document.getElementById('readerPdfText'),original=document.getElementById('readerPdfOriginal');
+  readerShowLoading('Mise en page du PDF…');
+  try{
+    if(readerPdfViewMode==='original'){
+      if(flow)flow.hidden=true;
+      if(original)original.hidden=false;
+      await readerBuildPdfOriginal();
+    }else{
+      if(original)original.hidden=true;
+      if(flow&&!flow.querySelector('.reader-pdf-page'))await readerBuildPdfFlow();
+      if(flow)flow.hidden=false;
+    }
+    await renderReaderPdfPage(targetPage);
+  }catch(e){
+    readerPdfViewMode='original';
+    if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.pdfViewMode=readerPdfViewMode;scheduleReaderSave()}
+    if(flow)flow.hidden=true;
+    if(original)original.hidden=false;
+    try{await readerBuildPdfOriginal();await renderReaderPdfPage(targetPage)}catch(error){console.warn('Affichage PDF',error)}
+    readerToast('Texte fluide indisponible pour ce PDF : affichage des pages originales.');
+  }finally{
+    readerShowLoading('');
+    readerSyncPdfSettings();
+    readerApplyStyle();
+  }
+}
+function readerSyncPdfSettings(){
+  const isPdf=!!readerPdfDoc,original=isPdf&&readerPdfViewMode==='original';
+  const viewRow=document.getElementById('readerPdfViewRow'),scrollRow=document.getElementById('readerPdfScrollRow');
+  if(viewRow)viewRow.hidden=!isPdf;
+  if(scrollRow)scrollRow.hidden=!isPdf;
+  document.querySelectorAll('#readerSettings [data-typography]').forEach(row=>{
+    if(row.id==='readerPdfViewRow'||row.id==='readerPdfScrollRow')return;
+    row.hidden=original;
+  });
+  const note=document.getElementById('readerPdfNote');
+  if(note)note.hidden=!original;
+  const viewMode=document.getElementById('readerPdfViewMode');if(viewMode&&viewMode.value!==readerPdfViewMode)viewMode.value=readerPdfViewMode;
+  const scrollMode=document.getElementById('readerPdfScrollMode');if(scrollMode&&scrollMode.value!==readerPdfScrollMode)scrollMode.value=readerPdfScrollMode;
 }
 function setReaderPdfScrollMode(mode){
   readerPdfScrollMode=mode==='page'?'page':'continuous';
   readerApplyStyle();
-  if(readerPdfDoc){const target=document.querySelector('#readerPdfText .reader-pdf-page[data-page="'+readerPdfPage+'"]');if(target)target.classList.add('is-current');}
+  if(readerPdfDoc)renderReaderPdfPage(readerPdfPage);
   if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.pdfScrollMode=readerPdfScrollMode;scheduleReaderSave()}
 }
 function toggleReaderJustify(){
@@ -1353,9 +1397,7 @@ function toggleReaderSettings(){
   panel.hidden=!panel.hidden;
   if(!panel.hidden){
     const scrubber=document.getElementById('readerScrubber');if(scrubber)scrubber.hidden=true;
-    const pdf=!!readerPdfDoc;
-    panel.querySelectorAll('[data-typography]').forEach(row=>row.classList.toggle('is-off',false));
-    const note=document.getElementById('readerPdfNote');if(note)note.hidden=true;
+    readerSyncPdfSettings();
     readerShowChrome();panel.scrollTop=0;
   }
   else{readerScheduleChromeHide()}
@@ -1561,7 +1603,7 @@ async function renderReaderPdfPage(n,turn){
   const pct=Math.round(readerPdfPage/readerPdfDoc.numPages*100),label='Page '+readerPdfPage+' sur '+readerPdfDoc.numPages;
   updateReaderProgress(pct,readerTimeLeft(pct,readerPdfPage,readerPdfDoc.numPages));
   const pageLabel=document.getElementById('readerPageLabel');if(pageLabel)pageLabel.textContent=label;
-  const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF · texte fluide';
+  const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF · '+(readerPdfViewMode==='original'?'pages originales':'texte fluide');
   const scrubberLabel=document.getElementById('readerScrubberLabel');if(scrubberLabel)scrubberLabel.textContent=pct+' %';
   if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.page=readerPdfPage;st.percent=pct;st.progressLabel=label}
   readerUpdateBookmarkUI();readerUpdateSlider();scheduleReaderSave();
@@ -1773,7 +1815,7 @@ function readerBindPdfGestures(){
   stage.addEventListener('mouseup',reportSelection,{passive:true});
   stage.addEventListener('touchend',()=>setTimeout(reportSelection,180),{passive:true});
   stage.addEventListener('scroll',()=>{
-    if(!readerPdfDoc)return;
+    if(!readerPdfDoc||readerPdfScrollMode!=='continuous'||Date.now()<readerPdfIgnoreScrollUntil)return;
     const root=readerPdfViewMode==='original'?document.getElementById('readerPdfOriginal'):document.getElementById('readerPdfText'),pages=root?.querySelectorAll(readerPdfViewMode==='original'?'.reader-pdf-original-page':'.reader-pdf-page');if(!pages?.length)return;
     const top=stage.getBoundingClientRect().top+24;let chosen=pages[0],distance=Infinity;
     pages.forEach(page=>{const d=Math.abs(page.getBoundingClientRect().top-top);if(d<distance){distance=d;chosen=page}});
@@ -1781,7 +1823,7 @@ function readerBindPdfGestures(){
     readerPdfPage=next;const pct=Math.round(next/readerPdfDoc.numPages*100),label='Page '+next+' sur '+readerPdfDoc.numPages;
     updateReaderProgress(pct,readerTimeLeft(pct,next,readerPdfDoc.numPages));
     const pageLabel=document.getElementById('readerPageLabel');if(pageLabel)pageLabel.textContent=label;
-    const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF · texte fluide';
+    const chapterLabel=document.getElementById('readerChapter');if(chapterLabel)chapterLabel.textContent='Document PDF · '+(readerPdfViewMode==='original'?'pages originales':'texte fluide');
     const scrubberLabel=document.getElementById('readerScrubberLabel');if(scrubberLabel)scrubberLabel.textContent=pct+' %';
     if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.page=next;st.percent=pct;st.progressLabel=label}
     readerUpdateBookmarkUI();readerUpdateSlider();
@@ -2565,16 +2607,28 @@ async function openReaderPdf(doc,buffer){
   readerPdfDoc=await window.pdfjsLib.getDocument({data:new Uint8Array(buffer)}).promise;
   try{const meta=await readerPdfDoc.getMetadata(),info=meta?.info||{};setReaderHeader(doc,info.Title||doc.title,info.Author||doc.author||'')}catch(e){console.warn('Métadonnées PDF',e)}
   readerPdfPage=Math.max(1,Math.min(readerPdfDoc.numPages,Number(doc.reading_state?.page)||1));
-  readerPdfViewMode=doc.reading_state?.pdfViewMode==='original'?'original':'flow';
+  readerPdfViewMode=doc.reading_state?.pdfViewMode==='flow'?'flow':'original';
   readerSaveTotalPages(readerPdfDoc.numPages,false);
   readerBindPdfGestures();
   const flowRoot=document.getElementById('readerPdfText'),originalRoot=document.getElementById('readerPdfOriginal');
-  if(flowRoot)flowRoot.hidden=readerPdfViewMode!=='flow';
-  if(originalRoot)originalRoot.hidden=readerPdfViewMode!=='original';
+  if(flowRoot){flowRoot.innerHTML='';flowRoot.hidden=readerPdfViewMode!=='flow'}
+  if(originalRoot){originalRoot.innerHTML='';originalRoot.hidden=readerPdfViewMode!=='original'}
   if(readerPdfViewMode==='original')await readerBuildPdfOriginal();
-  else await readerBuildPdfFlow();
+  else{
+    try{await readerBuildPdfFlow()}
+    catch(e){
+      console.info('Texte fluide indisponible',e);
+      readerPdfViewMode='original';
+      if(readerCurrent){const st=readerCurrent.reading_state||(readerCurrent.reading_state={});st.pdfViewMode='original';scheduleReaderSave()}
+      if(flowRoot)flowRoot.hidden=true;
+      if(originalRoot)originalRoot.hidden=false;
+      await readerBuildPdfOriginal();
+      readerToast('PDF scanné ou sans texte : affichage des pages originales.');
+    }
+  }
   await renderReaderPdfPage(readerPdfPage);
   readerApplyStyle();
+  readerSyncPdfSettings();
   readerShowLoading('');
 }
 async function readerBuildPdfOriginal(){
@@ -2824,6 +2878,7 @@ async function closeReader(){
   try{readerRendition?.destroy()}catch(e){}
   try{readerBook?.destroy?.()}catch(e){}
   readerRendition=null;readerBook=null;readerPdfDoc=null;readerCurrent=null;readerCurrentCfi='';readerCurrentHref='';readerLocationsTotal=0;readerToc=[];
+  document.getElementById('readerPdfText').innerHTML='';document.getElementById('readerPdfOriginal').innerHTML='';readerSyncPdfSettings();
   const overlay=document.getElementById('readerOverlay');if(overlay){overlay.classList.remove('open','chrome-hidden','pdf-mode','epub-mode');overlay.style.position='';overlay.style.left='';overlay.style.right='';overlay.style.top='';overlay.style.bottom='';overlay.style.width='';overlay.style.height='';overlay.style.minHeight=''}const extraPanel=document.getElementById('readerExtraPanel');if(extraPanel){extraPanel.style.position='';extraPanel.style.left='';extraPanel.style.right='';extraPanel.style.top='';extraPanel.style.bottom='';extraPanel.style.width='';extraPanel.style.height='';extraPanel.style.maxHeight=''}
   document.body.classList.remove('reader-open');
   readerSyncThemeColor();
