@@ -1829,7 +1829,32 @@ function readerExtraStart(title){
   const settings=document.getElementById('readerSettings');if(settings)settings.hidden=true;
   const scrubber=document.getElementById('readerScrubber');if(scrubber)scrubber.hidden=true;
   const panel=document.getElementById('readerExtraPanel');if(!panel)return null;
-  panel.hidden=false;panel.innerHTML='';
+  const fitPanelToKeyboard=()=>{
+    const viewport=window.visualViewport;
+    if(!viewport)return;
+    panel.style.top=Math.max(0,viewport.offsetTop)+'px';
+    panel.style.height=Math.max(180,viewport.height)+'px';
+    panel.style.maxHeight=Math.max(180,viewport.height)+'px';
+    panel.style.bottom='auto';
+  };
+  if(!panel.dataset.keyboardFitBound){
+    panel.dataset.keyboardFitBound='1';
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize',fitPanelToKeyboard);
+      window.visualViewport.addEventListener('scroll',fitPanelToKeyboard);
+    }
+    panel.addEventListener('focusin',event=>{
+      const field=event.target;if(!field.matches('input,textarea,select'))return;
+      [180,420].forEach(delay=>setTimeout(()=>{
+        const viewport=window.visualViewport,rect=field.getBoundingClientRect();
+        const visibleBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+        if(rect.bottom>visibleBottom-18)panel.scrollTop+=rect.bottom-visibleBottom+28;
+        else if(rect.top<(viewport?.offsetTop||0)+12)panel.scrollTop-=((viewport?.offsetTop||0)+12)-rect.top;
+      },delay));
+    },true);
+  }
+  fitPanelToKeyboard();
+  panel.hidden=false;panel.scrollTop=0;panel.innerHTML='';
   const head=document.createElement('div');head.className='reader-extra-head';
   const strong=document.createElement('strong');strong.textContent=title;
   const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;document.querySelector('.reader-overlay')?.classList.remove('extra-open');readerScheduleChromeHide()};
