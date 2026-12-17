@@ -1395,13 +1395,28 @@ function readerLocationCount(){
   if(!readerBook||!readerBook.locations)return 0;
   try{const raw=readerBook.locations.length;const n=Number(typeof raw==='function'?raw.call(readerBook.locations):raw);return Number.isFinite(n)&&n>0?n:0}catch(e){return 0}
 }
+function readerLinkedBookForCurrent(){
+  const st=readerCurrent?.reading_state||{};
+  const linked=books.find(b=>String(b.id)===String(st.linkedBookId));
+  if(linked)return linked;
+  const norm=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const title=norm(readerCurrent?.title);
+  if(!title)return null;
+  const matches=books.filter(b=>norm(b.title)===title);
+  if(matches.length===1)return matches[0];
+  const author=norm(readerCurrent?.author);
+  return matches.find(b=>author&&norm(b.author)===author)||null;
+}
 function readerDisplayPageCount(){
-  const linked=books.find(b=>String(b.id)===String(readerCurrent?.reading_state?.linkedBookId));
+  const linked=readerLinkedBookForCurrent();
   const bookPages=Number(linked?.pages);
   if(Number.isFinite(bookPages)&&bookPages>0)return Math.round(bookPages);
-  const saved=Number(readerCurrent?.reading_state?.totalPages);
-  if(Number.isFinite(saved)&&saved>0)return Math.round(saved);
-  return readerLocationsTotal||readerLocationCount()||0;
+  // locations.length is an index of EPUB navigation positions, not a page count.
+  // Never present it as the number of pages in the book.
+  const st=readerCurrent?.reading_state||{};
+  const saved=Number(st.totalPages);
+  if(!st.totalPagesEstimated&&Number.isFinite(saved)&&saved>0)return Math.round(saved);
+  return 0;
 }
 function readerDisplayPageNumber(locationIndex){
   const total=readerLocationsTotal||readerLocationCount(),displayTotal=readerDisplayPageCount();
@@ -1412,7 +1427,7 @@ async function readerSaveTotalPages(total,estimated){
   if(!readerCurrent||!Number.isFinite(Number(total))||Number(total)<1)return;
   const st=readerCurrent.reading_state||(readerCurrent.reading_state={});
   st.totalPages=Math.round(Number(total));st.totalPagesEstimated=!!estimated;
-  const linked=books.find(b=>String(b.id)===String(st.linkedBookId));
+  const linked=readerLinkedBookForCurrent();
   if(linked)renderLibrary();
   if(currentUser&&supabaseClient){
     try{const {error}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:st,updated_at:new Date().toISOString()}).eq('id',readerCurrent.id);if(error)throw error}
@@ -1443,13 +1458,13 @@ function bookProgressPage(book){
 }
 function bookPageCount(book){
   const doc=readerDocs.find(d=>String(d.reading_state?.linkedBookId)===String(book.id));
-  const n=Number(doc?.reading_state?.totalPages);
-  return Number.isFinite(n)&&n>0?Math.round(n):Number(book.pages)||0;
+  const st=doc?.reading_state||{},n=Number(st.totalPages);
+  return !st.totalPagesEstimated&&Number.isFinite(n)&&n>0?Math.round(n):Number(book.pages)||0;
 }
 function bookPageCountLabel(book){
   const doc=readerDocs.find(d=>String(d.reading_state?.linkedBookId)===String(book.id));
   const n=bookPageCount(book);if(!n)return '';
-  return (doc?.reading_state?.totalPagesEstimated?'≈ ':'')+n+' pages';
+  return n+' pages';
 }
 function readerFlattenToc(items,depth=0,out=[]){
   (items||[]).forEach(item=>{out.push({...item,depth});if(item.subitems?.length)readerFlattenToc(item.subitems,depth+1,out)});
@@ -2539,7 +2554,7 @@ async function openReaderEpub(doc,buffer){
   if(readerRendition.currentLocation())readerUpdatePositionFromLocation(readerRendition.currentLocation());
   readerBook.ready.then(()=>readerBook.locations.generate(1600)).then(()=>{
     readerLocationsTotal=readerLocationCount();
-    if(readerLocationsTotal)readerSaveTotalPages(readerDisplayPageCount()||readerLocationsTotal,true);
+    // Generated EPUB locations are used only to map reading progress, never as pages.
     readerRefreshTocPageNumbers();
     const loc=readerRendition?.currentLocation();if(loc)readerUpdatePositionFromLocation(loc);
   }).catch(e=>console.warn('EPUB locations',e));
