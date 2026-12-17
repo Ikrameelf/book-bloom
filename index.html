@@ -1830,29 +1830,23 @@ function readerExtraStart(title){
   const panel=document.getElementById('readerExtraPanel');if(!panel)return null;
   const fitPanelToKeyboard=()=>{
     const viewport=window.visualViewport;
-    if(!viewport)return;
-    const visibleTop=Math.max(0,viewport.offsetTop||0);
-    const visibleHeight=Math.max(180,viewport.height||window.innerHeight);
-    // iOS Safari peut faire défiler le document derrière une surcouche fixed
-    // lorsque le clavier apparaît. On recale toute la liseuse sur le viewport visible.
-    if(overlay){
-      overlay.style.position='fixed';
-      overlay.style.left='0';
-      overlay.style.right='0';
-      overlay.style.top=visibleTop+'px';
-      overlay.style.bottom='auto';
-      overlay.style.width='100%';
-      overlay.style.height=visibleHeight+'px';
-      overlay.style.minHeight='0';
-    }
-    panel.style.position='absolute';
+    // Ne jamais décaler la liseuse selon visualViewport.offsetTop :
+    // iOS le modifie lorsqu'il fait défiler le champ au-dessus du clavier.
+    // Le carnet reste fixé à la fenêtre entière et masque ainsi la bibliothèque.
+    panel.style.position='fixed';
     panel.style.top='0';
     panel.style.left='0';
     panel.style.right='0';
     panel.style.bottom='0';
-    panel.style.width='100%';
-    panel.style.height='100%';
-    panel.style.maxHeight='100%';
+    panel.style.width='100vw';
+    panel.style.height='100dvh';
+    panel.style.maxHeight='none';
+    panel.style.zIndex='100001';
+    panel.style.overflowY='auto';
+    panel.style.webkitOverflowScrolling='touch';
+    if(viewport){
+      panel.style.setProperty('--reader-keyboard-visible-bottom',(viewport.offsetTop+viewport.height)+'px');
+    }
   };
   if(!panel.dataset.keyboardFitBound){
     panel.dataset.keyboardFitBound='1';
