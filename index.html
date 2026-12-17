@@ -1838,10 +1838,20 @@ function readerExtraStart(title){
     panel.style.left='0';
     panel.style.right='0';
     panel.style.bottom='0';
-    panel.style.width='100vw';
+    panel.style.width='100%';
+    panel.style.maxWidth='100%';
+    panel.style.boxSizing='border-box';
     panel.style.height='100dvh';
     panel.style.maxHeight='none';
+    panel.style.margin='0';
+    panel.style.paddingTop='calc(20px + env(safe-area-inset-top))';
+    panel.style.paddingLeft='max(18px, env(safe-area-inset-left))';
+    panel.style.paddingRight='max(18px, env(safe-area-inset-right))';
+    panel.style.borderRadius='0';
+    panel.style.transform='none';
+    panel.style.animation='none';
     panel.style.zIndex='100001';
+    panel.style.overflowX='hidden';
     panel.style.overflowY='auto';
     panel.style.webkitOverflowScrolling='touch';
     if(viewport){
