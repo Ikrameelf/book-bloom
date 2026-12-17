@@ -1832,10 +1832,28 @@ function readerExtraStart(title){
   const fitPanelToKeyboard=()=>{
     const viewport=window.visualViewport;
     if(!viewport)return;
-    panel.style.top=Math.max(0,viewport.offsetTop)+'px';
-    panel.style.height=Math.max(180,viewport.height)+'px';
-    panel.style.maxHeight=Math.max(180,viewport.height)+'px';
-    panel.style.bottom='auto';
+    const visibleTop=Math.max(0,viewport.offsetTop||0);
+    const visibleHeight=Math.max(180,viewport.height||window.innerHeight);
+    // iOS Safari peut faire défiler le document derrière une surcouche fixed
+    // lorsque le clavier apparaît. On recale toute la liseuse sur le viewport visible.
+    if(overlay){
+      overlay.style.position='fixed';
+      overlay.style.left='0';
+      overlay.style.right='0';
+      overlay.style.top=visibleTop+'px';
+      overlay.style.bottom='auto';
+      overlay.style.width='100%';
+      overlay.style.height=visibleHeight+'px';
+      overlay.style.minHeight='0';
+    }
+    panel.style.position='absolute';
+    panel.style.top='0';
+    panel.style.left='0';
+    panel.style.right='0';
+    panel.style.bottom='0';
+    panel.style.width='100%';
+    panel.style.height='100%';
+    panel.style.maxHeight='100%';
   };
   if(!panel.dataset.keyboardFitBound){
     panel.dataset.keyboardFitBound='1';
@@ -1857,7 +1875,7 @@ function readerExtraStart(title){
   panel.hidden=false;panel.scrollTop=0;panel.innerHTML='';
   const head=document.createElement('div');head.className='reader-extra-head';
   const strong=document.createElement('strong');strong.textContent=title;
-  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;document.querySelector('.reader-overlay')?.classList.remove('extra-open');readerScheduleChromeHide()};
+  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;document.querySelector('.reader-overlay')?.classList.remove('extra-open');const overlay=document.querySelector('.reader-overlay');if(overlay){overlay.style.position='';overlay.style.left='';overlay.style.right='';overlay.style.top='';overlay.style.bottom='';overlay.style.width='';overlay.style.height='';overlay.style.minHeight=''}readerScheduleChromeHide()};
   head.append(strong,close);panel.appendChild(head);return panel;
 }
 function readerExtraEmpty(panel,text){const p=document.createElement('p');p.className='reader-extra-empty';p.textContent=text;panel.appendChild(p)}
