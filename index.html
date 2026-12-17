@@ -2678,6 +2678,20 @@ async function readerBuildPdfOriginal(){
 async function readerBuildPdfFlow(){
   const root=document.getElementById('readerPdfText');if(!root||!readerPdfDoc)return;
   root.innerHTML='';root.hidden=false;
+  // Un paragraphe coupé par un saut de page est recollé à la page précédente.
+  const mergeWithPreviousArticle=article=>{
+    const previous=root.lastElementChild,first=article.firstElementChild;
+    if(!previous||!first||first.tagName!=='P'||first.classList.contains('reader-pdf-no-text'))return;
+    const previousParagraph=[...previous.querySelectorAll('p:not([hidden])')].pop();
+    if(!previousParagraph||previousParagraph.classList.contains('reader-pdf-no-text'))return;
+    const before=previousParagraph.textContent||'',after=first.textContent||'';
+    if(!before||!after)return;
+    const hyphen=/-$/.test(before);
+    const continues=hyphen?/^[a-zà-öø-ÿ]/i.test(after):/^[a-zà-öø-ÿ(«"']/.test(after)&&!/[.!?…:;»]$/.test(before);
+    if(!continues)return;
+    previousParagraph.textContent=hyphen?before.slice(0,-1)+after:before+' '+after;
+    first.textContent='';first.hidden=true;
+  };
   for(let n=1;n<=readerPdfDoc.numPages;n++){
     const page=await readerPdfDoc.getPage(n),content=await page.getTextContent();
     const items=(content.items||[]).filter(x=>typeof x.str==='string'&&x.str.trim()),lines=[];
@@ -2733,15 +2747,17 @@ async function readerBuildPdfFlow(){
     visibleLines.forEach(line=>{
       const text=joinParts(line.parts);if(!text)return;
       const gap=previousY===null?0:Math.abs(previousY-line.y);
-      if(paragraph&&gap>Math.max(18,previousHeight*1.9))flush();
-      const fontSize=Math.max(1,...line.parts.map(v=>Math.abs(Number(v.fontSize)||0)));
-      const likelyHeading=text.length<105&&((/^(chapitre|chapter|partie|section|prologue|épilogue|epilogue|introduction|conclusion|préface|preface)\b/i.test(text))||(text.length<65&&text===text.toLocaleUpperCase('fr')&&/[A-ZÀ-ÖØ-Þ]/.test(text))||(fontSize>15&&line.parts.length<8));
+      if(paragraph&&gap>Math.max(18,previousHeight*1.9)&&!/[a-zà-öø-ÿ]-$/i.test(paragraph))flush();
+      // Seuls les vrais débuts de chapitre ou les lignes en capitales deviennent des titres :
+      // se fier à la taille de police produit de faux titres sur les PDF issus d'OCR.
+      const likelyHeading=text.length<90&&((/^(chapitre|chapter|partie|section|prologue|épilogue|epilogue|introduction|conclusion|préface|preface)\b/i.test(text))||(text.length<65&&text===text.toLocaleUpperCase('fr')&&/[A-ZÀ-ÖØ-Þ]/.test(text)));
       if(likelyHeading){flush();const h=document.createElement('h2');h.className='reader-pdf-heading';h.textContent=text;article.appendChild(h)}
       else{appendLine(text)}
       previousY=line.y;previousHeight=line.height;
     });
     flush();
     if(!article.querySelector('p')){const p=document.createElement('p');p.textContent='Aucun texte extractible sur cette page. Cette page semble scannée et nécessite une reconnaissance de caractères (OCR).';p.className='reader-pdf-no-text';article.appendChild(p)}
+    mergeWithPreviousArticle(article);
     root.appendChild(article);
   }
   readerApplyPdfHighlights();
