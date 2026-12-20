@@ -31,6 +31,14 @@ public class MainActivity extends Activity {
                 .apply();
             runOnUiThread(() -> BookBloomWidgetProvider.refresh(MainActivity.this));
         }
+        @JavascriptInterface public void updateRecentBooks(String first, String second, String third) {
+            getSharedPreferences(BookBloomWidgetProvider.PREFS, MODE_PRIVATE).edit()
+                .putString("recent1", first == null ? "" : first)
+                .putString("recent2", second == null ? "" : second)
+                .putString("recent3", third == null ? "" : third)
+                .apply();
+            runOnUiThread(() -> BookBloomRecentWidgetProvider.refresh(MainActivity.this));
+        }
     }
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
