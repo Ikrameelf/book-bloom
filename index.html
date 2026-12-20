@@ -2929,8 +2929,13 @@ async function openReaderBook(id){
         const recent=[...readerDocs].filter(item=>item.reading_state?.lastOpenedAt||String(item.id)===String(doc.id));
         recent.sort((a,b)=>new Date(b.reading_state?.lastOpenedAt||b.updated_at||0)-new Date(a.reading_state?.lastOpenedAt||a.updated_at||0));
         if(!recent.some(item=>String(item.id)===String(doc.id)))recent.unshift(doc);
-        const names=recent.slice(0,3).map(item=>String(item.title||item.name||item.file_name||'Livre sans titre'));
-        window.BookBloomWidget.updateRecentBooks(names[0]||'',names[1]||'',names[2]||'');
+        const recentBooks=recent.slice(0,3);
+        const names=recentBooks.map(item=>String(item.title||item.name||item.file_name||'Livre sans titre'));
+        const covers=recentBooks.map(item=>{
+          const linked=books.find(book=>String(book.id)===String(item.reading_state?.linkedBookId));
+          return String(linked?.cover||item.reading_state?.cover||'');
+        });
+        window.BookBloomWidget.updateRecentBooks(names[0]||'',names[1]||'',names[2]||'',covers[0]||'',covers[1]||'',covers[2]||'');
       }
     }catch(widgetError){console.warn('Étagère Book Bloom',widgetError)}
     if(memoryReminderDue&&String(doc.reading_state?.memorySummary||'').trim()){setTimeout(()=>{if(readerCurrent?.id===doc.id)readerShowMemory(true)},450)}
