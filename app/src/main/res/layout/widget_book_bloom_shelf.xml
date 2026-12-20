@@ -4,20 +4,34 @@
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="MON ÉTAGÈRE  ✿" android:textColor="#9B627B" android:textStyle="bold" android:textSize="11sp"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:orientation="horizontal" android:gravity="bottom|center_vertical"
+        android:layout_weight="1" android:orientation="horizontal" android:gravity="center"
         android:paddingTop="8dp">
-        <TextView android:id="@+id/shelf_book_one" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:gravity="center" android:padding="5dp" android:background="#E8B8CB"
-            android:text="＋" android:textColor="#503746" android:textStyle="bold" android:textSize="12sp"
-            android:maxLines="4" android:ellipsize="end"/>
-        <TextView android:id="@+id/shelf_book_two" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:layout_marginStart="6dp" android:gravity="center" android:padding="5dp"
-            android:background="#D9C5E8" android:text="＋" android:textColor="#503746" android:textStyle="bold"
-            android:textSize="12sp" android:maxLines="4" android:ellipsize="end"/>
-        <TextView android:id="@+id/shelf_book_three" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:layout_marginStart="6dp" android:gravity="center" android:padding="5dp"
-            android:background="#EFD8AE" android:text="＋" android:textColor="#503746" android:textStyle="bold"
-            android:textSize="12sp" android:maxLines="4" android:ellipsize="end"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center" android:background="#E8B8CB" android:padding="4dp">
+            <ImageView android:id="@+id/shelf_cover_one" android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1" android:scaleType="centerCrop" android:contentDescription="Couverture du livre récent"/>
+            <TextView android:id="@+id/shelf_book_one" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:text="＋" android:textColor="#503746" android:textStyle="bold"
+                android:textSize="10sp" android:maxLines="2" android:ellipsize="end" android:paddingTop="3dp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:orientation="vertical" android:gravity="center"
+            android:background="#D9C5E8" android:padding="4dp">
+            <ImageView android:id="@+id/shelf_cover_two" android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1" android:scaleType="centerCrop" android:contentDescription="Couverture du livre récent"/>
+            <TextView android:id="@+id/shelf_book_two" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:text="＋" android:textColor="#503746" android:textStyle="bold"
+                android:textSize="10sp" android:maxLines="2" android:ellipsize="end" android:paddingTop="3dp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:orientation="vertical" android:gravity="center"
+            android:background="#EFD8AE" android:padding="4dp">
+            <ImageView android:id="@+id/shelf_cover_three" android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1" android:scaleType="centerCrop" android:contentDescription="Couverture du livre récent"/>
+            <TextView android:id="@+id/shelf_book_three" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:text="＋" android:textColor="#503746" android:textStyle="bold"
+                android:textSize="10sp" android:maxLines="2" android:ellipsize="end" android:paddingTop="3dp"/>
+        </LinearLayout>
     </LinearLayout>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Tes dernières lectures" android:textColor="#806A76" android:textSize="11sp"
