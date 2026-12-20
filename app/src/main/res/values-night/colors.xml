@@ -1,0 +1,12 @@
+<resources>
+    <color name="widget_surface">#FF211B24</color>
+    <color name="widget_border">#FF493B4A</color>
+    <color name="widget_heading">#FFE7A9C6</color>
+    <color name="widget_text">#FFF5EAF1</color>
+    <color name="widget_muted">#FFBCAAB8</color>
+    <color name="widget_card_one">#FF49313F</color>
+    <color name="widget_card_two">#FF3C344B</color>
+    <color name="widget_card_three">#FF4A4031</color>
+    <color name="widget_progress">#FFE7A9C6</color>
+    <color name="widget_progress_track">#FF51404D</color>
+</resources>
