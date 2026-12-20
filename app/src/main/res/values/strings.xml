@@ -1,2 +1,2 @@
 <!-- Trigger APK build with corrected Android SDK setup -->
-<resources><string name="app_name">Book Bloom</string><string name="widget_description">Ta lecture actuelle et ta progression Book Bloom</string></resources>
+<resources><string name="app_name">Book Bloom</string><string name="widget_description">Ta lecture actuelle et ta progression Book Bloom</string><string name="shelf_widget_description">Une étagère avec tes trois derniers livres ouverts</string></resources>
