@@ -8,5 +8,9 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/book_bloom_widget_info"/>
         </receiver>
+        <receiver android:name=".BookBloomRecentWidgetProvider" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/book_bloom_shelf_widget_info"/>
+        </receiver>
     </application>
 </manifest>
