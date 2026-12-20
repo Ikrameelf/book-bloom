@@ -2924,6 +2924,15 @@ async function openReaderBook(id){
     const openedAt=new Date().toISOString();doc.reading_state=doc.reading_state||{};doc.reading_state.lastOpenedAt=openedAt;doc.updated_at=openedAt;
     if(currentUser&&supabaseClient){const {error:openSaveError}=await supabaseClient.from('book_bloom_reader_documents').update({reading_state:doc.reading_state,updated_at:openedAt}).eq('id',doc.id);if(openSaveError)console.warn('Date de dernière ouverture non synchronisée',openSaveError)}
     const linkedBook=books.find(b=>String(b.id)===String(doc.reading_state?.linkedBookId));if(linkedBook){linkedBook.lastOpenedAt=openedAt;persist()}
+    try{
+      if(window.BookBloomWidget&&typeof window.BookBloomWidget.updateRecentBooks==='function'){
+        const recent=[...readerDocs].filter(item=>item.reading_state?.lastOpenedAt||String(item.id)===String(doc.id));
+        recent.sort((a,b)=>new Date(b.reading_state?.lastOpenedAt||b.updated_at||0)-new Date(a.reading_state?.lastOpenedAt||a.updated_at||0));
+        if(!recent.some(item=>String(item.id)===String(doc.id)))recent.unshift(doc);
+        const names=recent.slice(0,3).map(item=>String(item.title||item.name||item.file_name||'Livre sans titre'));
+        window.BookBloomWidget.updateRecentBooks(names[0]||'',names[1]||'',names[2]||'');
+      }
+    }catch(widgetError){console.warn('Étagère Book Bloom',widgetError)}
     if(memoryReminderDue&&String(doc.reading_state?.memorySummary||'').trim()){setTimeout(()=>{if(readerCurrent?.id===doc.id)readerShowMemory(true)},450)}
   }catch(e){console.error(e);readerFinishOpening();readerShowLoading('Impossible d’ouvrir ce fichier : '+(e.message||'erreur inconnue'),true)}
 }
