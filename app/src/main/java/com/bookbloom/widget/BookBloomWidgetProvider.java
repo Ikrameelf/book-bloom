@@ -15,7 +15,7 @@ public class BookBloomWidgetProvider extends AppWidgetProvider {
         for (int id : ids) update(context, manager, id);
     }
     private static void update(Context context, AppWidgetManager manager, int id) {
-        var prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_book_bloom);
         views.setTextViewText(R.id.widget_title, prefs.getString("title", "Ouvre Book Bloom pour synchroniser"));
         int progress = prefs.getInt("progress", 0);
