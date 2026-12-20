@@ -2946,6 +2946,14 @@ async function saveReaderState(){
     const localDoc=readerDocs.find(x=>String(x.id)===String(readerCurrent.id));if(localDoc){localDoc.updated_at=new Date().toISOString();try{localStorage.setItem(readerOfflineMetadataKey(),JSON.stringify(readerDocs))}catch(e){}}
   }catch(e){readerOfflineMarkPending(readerCurrent.id);console.warn('Sauvegarde liseuse',e);if(status)status.textContent='Progression conservée ici · synchronisation à vérifier'}
 }
+  try{
+    if(window.BookBloomWidget&&typeof window.BookBloomWidget.updateReading==='function'){
+      const title=readerCurrent.title||readerCurrent.name||readerCurrent.file_name||'Ma lecture';
+      const pageInfo=readerPdfDoc?('Page '+readerPdfPage):('Progression de lecture');
+      window.BookBloomWidget.updateReading(String(title),Math.round(Number(readerProgressPercent)||0),pageInfo);
+    }
+  }catch(widgetError){console.warn('Widget Book Bloom',widgetError)}
+
 function scheduleReaderSave(){clearTimeout(readerSaveTimer);readerSaveTimer=setTimeout(saveReaderState,900)}
 function saveReaderNote(){
   if(!readerCurrent)return;
