@@ -1,4 +1,5 @@
 name: Build Book Bloom Android widget
+# Builds the installable companion APK for Android home-screen widgets.
 on:
   workflow_dispatch:
   push:
